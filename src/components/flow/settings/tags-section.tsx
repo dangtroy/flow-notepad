@@ -10,12 +10,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import {
-  deleteTag,
-  deleteTagExample,
-  retagAllMessages,
-  saveTag,
-} from "@/lib/flow.functions";
+import { deleteTag, deleteTagExample, retagAllMessages, saveTag } from "@/lib/flow.functions";
 import type { FlowTagDetail, FlowTagGroup } from "@/lib/flow.server";
 import {
   TAG_COLOR_KEYS,
@@ -618,7 +613,10 @@ export function ColorChoices({
         title={`Custom colour for ${label}`}
       >
         {!custom && (
-          <Pipette aria-hidden className="absolute inset-0 m-auto h-2.5 w-2.5 text-muted-foreground" />
+          <Pipette
+            aria-hidden
+            className="absolute inset-0 m-auto h-2.5 w-2.5 text-muted-foreground"
+          />
         )}
         <input
           type="color"

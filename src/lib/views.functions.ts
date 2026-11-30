@@ -7,7 +7,9 @@ import { loadClientsOutline, loadUnreadLinks } from "./views.server";
 /** The Clients page: one outline section per client tag. */
 export const getClientsOutline = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input?: { notepadId?: string | null }) => ({ notepadId: input?.notepadId ?? null }))
+  .inputValidator((input?: { notepadId?: string | null }) => ({
+    notepadId: input?.notepadId ?? null,
+  }))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const notepadId = await resolveNotepad(supabase, userId, data.notepadId);
@@ -17,7 +19,9 @@ export const getClientsOutline = createServerFn({ method: "GET" })
 /** Today's "Saved links" card: links not yet opened from Flow. */
 export const getUnreadLinks = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input?: { notepadId?: string | null }) => ({ notepadId: input?.notepadId ?? null }))
+  .inputValidator((input?: { notepadId?: string | null }) => ({
+    notepadId: input?.notepadId ?? null,
+  }))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const notepadId = await resolveNotepad(supabase, userId, data.notepadId);

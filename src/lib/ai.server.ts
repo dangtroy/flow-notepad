@@ -68,7 +68,10 @@ async function callModel(
  * Model names change often (one has already been retired under us), so the
  * smart tier quietly falls back to the base model if its own call fails.
  */
-export async function chatCompletion(messages: ChatMessage[], options: ChatOptions = {}): Promise<string> {
+export async function chatCompletion(
+  messages: ChatMessage[],
+  options: ChatOptions = {},
+): Promise<string> {
   const provider = resolveProvider();
   if (!provider) throw new Error("AI is not configured");
   const timeoutMs = options.timeoutMs ?? 20_000;

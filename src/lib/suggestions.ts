@@ -22,9 +22,21 @@ export type TagSuggestion = {
 export type LearnMode = "auto" | "suggest" | "once";
 
 export const LEARN_MODES: Array<{ value: LearnMode; label: string; hint: string }> = [
-  { value: "auto", label: "Always apply", hint: "Flow applies this tag automatically from now on." },
-  { value: "suggest", label: "Keep suggesting", hint: "Flow will suggest it, never apply it silently." },
-  { value: "once", label: "Only these notes", hint: "Applies now and stays out of future organizing." },
+  {
+    value: "auto",
+    label: "Always apply",
+    hint: "Flow applies this tag automatically from now on.",
+  },
+  {
+    value: "suggest",
+    label: "Keep suggesting",
+    hint: "Flow will suggest it, never apply it silently.",
+  },
+  {
+    value: "once",
+    label: "Only these notes",
+    hint: "Applies now and stays out of future organizing.",
+  },
 ];
 
 /**

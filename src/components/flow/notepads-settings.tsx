@@ -112,7 +112,11 @@ export function NotepadsSettings() {
                 aria-label={notepad.is_pinned ? "Unpin notepad" : "Pin notepad"}
                 className="shrink-0 text-muted-foreground/70 hover:text-foreground"
               >
-                {notepad.is_pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                {notepad.is_pinned ? (
+                  <PinOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Pin className="h-3.5 w-3.5" />
+                )}
               </button>
               <button
                 type="button"

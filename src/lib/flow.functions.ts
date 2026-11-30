@@ -208,7 +208,12 @@ export const cleanUpNote = createServerFn({ method: "POST" })
     // Light may only fix spelling, punctuation and capitals. A result that lost
     // a link or a number, or grew or shrank too much, is thrown away.
     if (!acceptLightCleanup(data.text, cleanedText)) {
-      return { originalHtml: data.html, cleanedHtml: data.html, cleanedText: data.text, accepted: false };
+      return {
+        originalHtml: data.html,
+        cleanedHtml: data.html,
+        cleanedText: data.text,
+        accepted: false,
+      };
     }
     return {
       originalHtml: data.html,
@@ -324,7 +329,11 @@ export const updateMessage = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .eq("user_id", userId)
       .maybeSingle();
-    const priorRow = prior.data as { content: string; ai_cleaned: boolean | null; conversation_id: string } | null;
+    const priorRow = prior.data as {
+      content: string;
+      ai_cleaned: boolean | null;
+      conversation_id: string;
+    } | null;
     const { data: message, error } = await supabase
       .from("messages")
       .update({
@@ -452,7 +461,9 @@ export const organizeMessageFn = createServerFn({ method: "POST" })
     // Store the note's embedding for similar-note search; optional.
     await embedMessage(context.supabase, context.userId, data.id).catch(() => undefined);
     // Then: does it need a follow-up answer, or a detail similar notes have?
-    await checkNoteOnSave(context.supabase as never, context.userId, data.id).catch(() => undefined);
+    await checkNoteOnSave(context.supabase as never, context.userId, data.id).catch(
+      () => undefined,
+    );
     const message = await loadMessage(context.supabase, context.userId, data.id);
     return { result, message };
   });
@@ -670,7 +681,11 @@ export const addMessageTag = createServerFn({ method: "POST" })
 
     // Choosing a tag by hand is the strongest signal it earns its keep.
     await recordTagFeedback(supabase, userId, { ...data, action: "manual_add" });
-    await logFeedback(supabase, userId, { kind: "tag_added", messageId: data.messageId, tagId: data.tagId });
+    await logFeedback(supabase, userId, {
+      kind: "tag_added",
+      messageId: data.messageId,
+      tagId: data.tagId,
+    });
     return { messageId: data.messageId, tag: tag.data };
   });
 
@@ -738,7 +753,11 @@ export const removeMessageTag = createServerFn({ method: "POST" })
           ? "reject"
           : "manual_remove",
     });
-    await logFeedback(supabase, userId, { kind: "tag_removed", messageId: data.messageId, tagId: data.tagId });
+    await logFeedback(supabase, userId, {
+      kind: "tag_removed",
+      messageId: data.messageId,
+      tagId: data.tagId,
+    });
     return { messageId: data.messageId, tagId: data.tagId };
   });
 
@@ -749,7 +768,9 @@ export const removeMessageTag = createServerFn({ method: "POST" })
 export const appendTagExclusion = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { tagId: string; reason: string }) => {
-    const reason = String(input?.reason ?? "").trim().slice(0, 300);
+    const reason = String(input?.reason ?? "")
+      .trim()
+      .slice(0, 300);
     if (!input?.tagId) throw new Error("Missing tag");
     if (!reason) throw new Error("Nothing to add");
     return { tagId: input.tagId, reason };
@@ -775,7 +796,6 @@ export const appendTagExclusion = createServerFn({ method: "POST" })
     if (error) throw error;
     return { ok: true };
   });
-
 
 /**
  * One learned example shouldn't teach Flow the wrong lesson forever, so any
@@ -879,7 +899,9 @@ export const saveTag = createServerFn({ method: "POST" })
         color: TAG_COLOR_KEYS.includes(input?.color as never) ? input!.color! : undefined,
         context: input?.context === undefined ? undefined : input.context.trim().slice(0, 2000),
         exclusionHint:
-          input?.exclusionHint === undefined ? undefined : input.exclusionHint.trim().slice(0, 2000),
+          input?.exclusionHint === undefined
+            ? undefined
+            : input.exclusionHint.trim().slice(0, 2000),
         isEnabled: input?.isEnabled,
         groupId: input?.groupId,
         isPinned: input?.isPinned,
@@ -1318,7 +1340,10 @@ export const ignoreTagSuggestion = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const result = await ignoreSuggestion(context.supabase, context.userId, data.id);
-    await logFeedback(context.supabase, context.userId, { kind: "suggestion_rejected", before: { suggestionId: data.id } });
+    await logFeedback(context.supabase, context.userId, {
+      kind: "suggestion_rejected",
+      before: { suggestionId: data.id },
+    });
     return result;
   });
 
@@ -1523,7 +1548,6 @@ export const getReminders = createServerFn({ method: "GET" })
       messages: await loadReminders(context.supabase, context.userId, notepadId),
     };
   });
-
 
 /* ---------- Note types (stream / pinned / reference) ---------- */
 

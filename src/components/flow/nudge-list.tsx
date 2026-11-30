@@ -3,11 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import {
-  applyTagSuggestion,
-  ignoreTagSuggestion,
-  listTagSuggestions,
-} from "@/lib/flow.functions";
+import { applyTagSuggestion, ignoreTagSuggestion, listTagSuggestions } from "@/lib/flow.functions";
 import type { TagSuggestion } from "@/lib/suggestions";
 import { parseReminder } from "@/lib/natural-date";
 import { listNudges, respondToNudge } from "@/lib/nudges.functions";
@@ -47,7 +43,14 @@ export function NudgeList({ limit = 5 }: { limit?: number }) {
   });
 
   function refresh() {
-    for (const key of [["nudges"], ["tag-suggestions"], ["stream"], ["tasks"], ["clients"], ["today"]]) {
+    for (const key of [
+      ["nudges"],
+      ["tag-suggestions"],
+      ["stream"],
+      ["tasks"],
+      ["clients"],
+      ["today"],
+    ]) {
       void queryClient.invalidateQueries({ queryKey: key });
     }
     void queryClient.invalidateQueries({ queryKey: tagsKey(notepadId) });
@@ -83,7 +86,9 @@ export function NudgeList({ limit = 5 }: { limit?: number }) {
   async function accept(suggestion: TagSuggestion) {
     setBusy(suggestion.id);
     try {
-      const { applied } = await apply({ data: { id: suggestion.id, learnMode: "suggest", notepadId } });
+      const { applied } = await apply({
+        data: { id: suggestion.id, learnMode: "suggest", notepadId },
+      });
       toast(`Tagged ${applied} ${applied === 1 ? "note" : "notes"} ${suggestion.name}`);
       refresh();
     } catch {
@@ -117,7 +122,11 @@ export function NudgeList({ limit = 5 }: { limit?: number }) {
       {nudgeItems.map((nudge) => {
         const answers = nudge.kind === "follow_up" || nudge.kind === "missing_detail";
         const acceptLabel =
-          nudge.kind === "lingering" ? "Done" : nudge.kind === "duplicate_tag" && nudge.payload["mode"] === "group" ? "Move" : "Merge";
+          nudge.kind === "lingering"
+            ? "Done"
+            : nudge.kind === "duplicate_tag" && nudge.payload["mode"] === "group"
+              ? "Move"
+              : "Merge";
         return (
           <li key={nudge.id} className="flex flex-col gap-1.5 py-2 first:pt-0">
             <p className="font-mono text-[12px] leading-snug text-ai">{nudge.question}</p>
@@ -145,7 +154,11 @@ export function NudgeList({ limit = 5 }: { limit?: number }) {
                 />
                 {answerError && <p className="text-[12px] text-destructive">{answerError}</p>}
                 <div className="flex gap-1.5">
-                  <NudgeButton primary disabled={busy === nudge.id} onClick={() => void act(nudge, "answer", answer)}>
+                  <NudgeButton
+                    primary
+                    disabled={busy === nudge.id}
+                    onClick={() => void act(nudge, "answer", answer)}
+                  >
                     Save
                   </NudgeButton>
                   <NudgeButton onClick={() => setAnswering(null)}>Cancel</NudgeButton>
@@ -154,18 +167,33 @@ export function NudgeList({ limit = 5 }: { limit?: number }) {
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {answers ? (
-                  <NudgeButton primary disabled={busy === nudge.id} onClick={() => { setAnswering(nudge.id); setAnswer(""); setAnswerError(null); }}>
+                  <NudgeButton
+                    primary
+                    disabled={busy === nudge.id}
+                    onClick={() => {
+                      setAnswering(nudge.id);
+                      setAnswer("");
+                      setAnswerError(null);
+                    }}
+                  >
                     Answer
                   </NudgeButton>
                 ) : (
-                  <NudgeButton primary disabled={busy === nudge.id} onClick={() => void act(nudge, "accept")}>
+                  <NudgeButton
+                    primary
+                    disabled={busy === nudge.id}
+                    onClick={() => void act(nudge, "accept")}
+                  >
                     {acceptLabel}
                   </NudgeButton>
                 )}
                 <NudgeButton disabled={busy === nudge.id} onClick={() => void act(nudge, "snooze")}>
                   Snooze
                 </NudgeButton>
-                <NudgeButton disabled={busy === nudge.id} onClick={() => void act(nudge, "dismiss")}>
+                <NudgeButton
+                  disabled={busy === nudge.id}
+                  onClick={() => void act(nudge, "dismiss")}
+                >
                   Dismiss
                 </NudgeButton>
               </div>
@@ -179,7 +207,11 @@ export function NudgeList({ limit = 5 }: { limit?: number }) {
             new tag “{suggestion.name}”? · {suggestion.message_count} notes
           </p>
           <div className="flex gap-1.5">
-            <NudgeButton primary disabled={busy === suggestion.id} onClick={() => void accept(suggestion)}>
+            <NudgeButton
+              primary
+              disabled={busy === suggestion.id}
+              onClick={() => void accept(suggestion)}
+            >
               Accept
             </NudgeButton>
             <NudgeButton disabled={busy === suggestion.id} onClick={() => void dismiss(suggestion)}>

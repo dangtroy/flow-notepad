@@ -25,8 +25,7 @@ export function useAppearance() {
   }, []);
 
   useEffect(() => {
-    const listener = (event: Event) =>
-      setAppearance((event as CustomEvent<Appearance>).detail);
+    const listener = (event: Event) => setAppearance((event as CustomEvent<Appearance>).detail);
     window.addEventListener(APPEARANCE_EVENT, listener);
     return () => window.removeEventListener(APPEARANCE_EVENT, listener);
   }, []);

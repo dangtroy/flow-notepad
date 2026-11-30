@@ -26,8 +26,7 @@ const {
 const fs = require("fs");
 const path = require("path");
 
-const FLOW_URL =
-  (!app.isPackaged && process.env.FLOW_URL) || "https://flow.dangtroy.workers.dev";
+const FLOW_URL = (!app.isPackaged && process.env.FLOW_URL) || "https://flow.dangtroy.workers.dev";
 const FLOW_ORIGIN = new URL(FLOW_URL).origin;
 const PROTOCOL = "flow-notepad";
 // Shared by both windows: sign in once, stay signed in.
@@ -304,7 +303,8 @@ function setUpHotkey() {
   void dialog.showMessageBox({
     type: "warning",
     message: "Flow couldn't set a hotkey",
-    detail: "Other apps are using all of the shortcuts Flow offers. Open Flow from the menu bar icon instead.",
+    detail:
+      "Other apps are using all of the shortcuts Flow offers. Open Flow from the menu bar icon instead.",
   });
 }
 

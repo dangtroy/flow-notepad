@@ -99,7 +99,6 @@ function AuthPage() {
     }
   }
 
-
   async function handleGoogle() {
     // Google refuses embedded windows, so the desktop app signs in via the browser.
     const desktop = getDesktop();

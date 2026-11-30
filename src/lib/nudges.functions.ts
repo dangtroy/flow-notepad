@@ -25,16 +25,19 @@ export const listNudges = createServerFn({ method: "GET" })
 
 export const respondToNudge = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { id: string; action: NudgeAction; answer?: string; remindAt?: string | null }) => {
-    if (!input?.id) throw new Error("Missing suggestion");
-    if (!["accept", "answer", "snooze", "dismiss"].includes(input.action)) throw new Error("Unknown action");
-    return {
-      id: input.id,
-      action: input.action,
-      answer: input.answer?.slice(0, 2000),
-      remindAt: input.remindAt ?? null,
-    };
-  })
+  .inputValidator(
+    (input: { id: string; action: NudgeAction; answer?: string; remindAt?: string | null }) => {
+      if (!input?.id) throw new Error("Missing suggestion");
+      if (!["accept", "answer", "snooze", "dismiss"].includes(input.action))
+        throw new Error("Unknown action");
+      return {
+        id: input.id,
+        action: input.action,
+        answer: input.answer?.slice(0, 2000),
+        remindAt: input.remindAt ?? null,
+      };
+    },
+  )
   .handler(async ({ data, context }) => {
     await actOnNudge(context.supabase as unknown as Loose, context.userId, data);
     return { ok: true };

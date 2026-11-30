@@ -207,12 +207,13 @@ export async function rememberActiveNotepad(
     .maybeSingle();
   const settings = { ...((existing.data?.settings as Record<string, unknown>) ?? {}) };
   settings["activeNotepadId"] = notepadId;
-  await supabase
-    .from("user_preferences")
-    .upsert(
-      { user_id: userId, settings: settings as Database["public"]["Tables"]["user_preferences"]["Row"]["settings"] },
-      { onConflict: "user_id" },
-    );
+  await supabase.from("user_preferences").upsert(
+    {
+      user_id: userId,
+      settings: settings as Database["public"]["Tables"]["user_preferences"]["Row"]["settings"],
+    },
+    { onConflict: "user_id" },
+  );
 }
 
 export async function readActiveNotepad(

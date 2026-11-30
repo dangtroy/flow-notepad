@@ -38,7 +38,6 @@ const ALLOWED: Record<string, string[]> = {
 const VOID_TAGS = new Set(["br", "input", "img"]);
 const BLOCK_TAGS = new Set(["p", "h1", "h2", "h3", "li", "blockquote", "pre", "div"]);
 
-
 function safeHref(value: string): string | null {
   const trimmed = value.trim();
   if (/^(https?:|mailto:|tel:)/i.test(trimmed)) return trimmed;
@@ -56,7 +55,6 @@ function safeImageSrc(value: string): string | null {
   if (/^https:\/\//i.test(trimmed)) return trimmed;
   return null;
 }
-
 
 function escapeText(value: string): string {
   return value.replace(/&(?!(?:#\d+|#x[0-9a-f]+|[a-z]+);)/gi, "&amp;").replace(/</g, "&lt;");

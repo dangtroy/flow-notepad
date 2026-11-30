@@ -85,8 +85,8 @@ export function GroupsSection() {
   return (
     <div>
       <SettingsHint>
-        Tags describe what a note is about. Groups are yours: create one here, then drag tags into it
-        from the sidebar. Deleting a group keeps its tags.
+        Tags describe what a note is about. Groups are yours: create one here, then drag tags into
+        it from the sidebar. Deleting a group keeps its tags.
       </SettingsHint>
 
       <form onSubmit={create} className="mt-4 flex gap-2">

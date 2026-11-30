@@ -46,19 +46,28 @@ export function formatDue(iso: string, fuzzy: boolean, now = Date.now()): string
   const prefix = fuzzy ? "~" : "";
   if (days === 0) return `${prefix}today`;
   if (days === 1) return `${prefix}tomorrow`;
-  if (days > 1 && days < 6) return `${prefix}${due.toLocaleDateString(undefined, { weekday: "short" })}`;
+  if (days > 1 && days < 6)
+    return `${prefix}${due.toLocaleDateString(undefined, { weekday: "short" })}`;
   return `${prefix}${due.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 }
 
 /** "untouched 3 wk" once an open task has sat for lingerDays or more. */
-export function untouchedLabel(updatedAt: string, lingerDays: number, now = Date.now()): string | null {
+export function untouchedLabel(
+  updatedAt: string,
+  lingerDays: number,
+  now = Date.now(),
+): string | null {
   const days = Math.floor((now - new Date(updatedAt).getTime()) / DAY);
   if (days < lingerDays) return null;
   if (days < 14) return `untouched ${days} d`;
   return `untouched ${Math.round(days / 7)} wk`;
 }
 
-export function outlineFlags(item: OutlineItemInput, lingerDays = 14, now = Date.now()): OutlineFlag[] {
+export function outlineFlags(
+  item: OutlineItemInput,
+  lingerDays = 14,
+  now = Date.now(),
+): OutlineFlag[] {
   if (item.isCompleted) return [];
   const flags: OutlineFlag[] = [];
   if (item.isTask && item.dueAt) {

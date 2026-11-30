@@ -170,8 +170,6 @@ function FlowPage() {
     void navigate({ search: (prev) => ({ ...prev, settings: undefined }), replace: true });
   }, [search.settings, openSettings, navigate]);
 
-
-
   // Four views over the same notepad: All, Today, Pinned, and Reference.
   const view: StreamView = search.view ?? "all";
   // You write in the stream; Tasks and Saved are lists to work through.
@@ -232,8 +230,7 @@ function FlowPage() {
         },
       }),
     getNextPageParam: (lastPage) => lastPage.nextCursor,
-    enabled:
-      Boolean(notepadId) && view !== "reference" && view !== "tasks" && view !== "reminders",
+    enabled: Boolean(notepadId) && view !== "reference" && view !== "tasks" && view !== "reminders",
   });
 
   // Pages arrive newest-first; render them oldest-first.
@@ -601,7 +598,6 @@ function FlowPage() {
       patchStream((current) => current.filter((m) => m.id !== tempId));
       toast.error(error instanceof Error ? error.message : "Could not save that thought");
     }
-
   }
 
   /** Reference notes live outside the stream cache, so they refetch on change. */
@@ -793,7 +789,10 @@ function FlowPage() {
     enabled: Boolean(notepadId),
   });
 
-  const allRemindersKey = useMemo(() => ["reminders-all", notepadId ?? "none"] as const, [notepadId]);
+  const allRemindersKey = useMemo(
+    () => ["reminders-all", notepadId ?? "none"] as const,
+    [notepadId],
+  );
   const allRemindersQuery = useQuery({
     queryKey: allRemindersKey,
     queryFn: () => fetchAllReminders({ data: { notepadId } }),
@@ -1064,7 +1063,6 @@ function FlowPage() {
           onTouchCancel={onPullEnd}
           className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
         >
-
           <div
             ref={streamContentRef}
             className={cn(
@@ -1164,49 +1162,50 @@ function FlowPage() {
                           {group.bursts.map((burst) => (
                             <div key={burst.id} className="flow-burst">
                               {burst.threads.map((thread, threadIndex) => (
-                            <div key={thread.id} className="flow-row-stack">
-                              {thread.entries.map(({ message, depth }) => (
-                                <MessageRow
-                                  key={message.id}
-                                  message={message}
-                                  depth={depth}
-                                  showTime={threadIndex === 0}
-                                  hasReplies={depth === 0 && thread.entries.length > 1}
-                                  isReplyTarget={replyTo?.id === message.id}
-                                  isEditing={editingId === message.id}
-                                  onStartEdit={() => setEditingId(message.id)}
-                                  onCancelEdit={() => setEditingId(null)}
-                                  onSaveEdit={(html) => void handleSaveEdit(message, html)}
-                                  parentCreatedAt={
-                                    message.parent_message_id
-                                      ? createdAtById.get(message.parent_message_id)
-                                      : undefined
-                                  }
+                                <div key={thread.id} className="flow-row-stack">
+                                  {thread.entries.map(({ message, depth }) => (
+                                    <MessageRow
+                                      key={message.id}
+                                      message={message}
+                                      depth={depth}
+                                      showTime={threadIndex === 0}
+                                      hasReplies={depth === 0 && thread.entries.length > 1}
+                                      isReplyTarget={replyTo?.id === message.id}
+                                      isEditing={editingId === message.id}
+                                      onStartEdit={() => setEditingId(message.id)}
+                                      onCancelEdit={() => setEditingId(null)}
+                                      onSaveEdit={(html) => void handleSaveEdit(message, html)}
+                                      parentCreatedAt={
+                                        message.parent_message_id
+                                          ? createdAtById.get(message.parent_message_id)
+                                          : undefined
+                                      }
 
-                                  onAddTag={(tagId) => void handleAddTag(message, tagId)}
-                                  onConfirmTag={(tagId) => void handleConfirmTag(message, tagId)}
-                                  onAcknowledgeGraduation={(tagId) =>
-                                    void handleAcknowledgeGraduation(tagId)
-                                  }
+                                      onAddTag={(tagId) => void handleAddTag(message, tagId)}
+                                      onConfirmTag={(tagId) =>
+                                        void handleConfirmTag(message, tagId)
+                                      }
+                                      onAcknowledgeGraduation={(tagId) =>
+                                        void handleAcknowledgeGraduation(tagId)
+                                      }
 
-                                  onRemoveTag={(tagId) => void handleRemoveTag(message, tagId)}
-                                  onSetReminder={(iso) => void handleSetReminder(message, iso)}
-                                  onSetType={(type) => void handleSetType(message, type)}
-                                  onToggleComplete={() => void handleToggleComplete(message)}
-                                  onDeleteNow={() => void handleDeleteNow(message)}
-                                  onRestoreOriginal={() => void handleRestoreOriginal(message)}
-                                  onReply={() => {
-                                    setReplyTo({
-                                      id: message.id,
-                                      preview: message.content.slice(0, 120),
-                                    });
-                                    // Touch: the writing sheet has to come up too.
-                                    if (isPhone) setComposerSheet(true);
-                                  }}
-
-                                />
-                              ))}
-                            </div>
+                                      onRemoveTag={(tagId) => void handleRemoveTag(message, tagId)}
+                                      onSetReminder={(iso) => void handleSetReminder(message, iso)}
+                                      onSetType={(type) => void handleSetType(message, type)}
+                                      onToggleComplete={() => void handleToggleComplete(message)}
+                                      onDeleteNow={() => void handleDeleteNow(message)}
+                                      onRestoreOriginal={() => void handleRestoreOriginal(message)}
+                                      onReply={() => {
+                                        setReplyTo({
+                                          id: message.id,
+                                          preview: message.content.slice(0, 120),
+                                        });
+                                        // Touch: the writing sheet has to come up too.
+                                        if (isPhone) setComposerSheet(true);
+                                      }}
+                                    />
+                                  ))}
+                                </div>
                               ))}
                             </div>
                           ))}
@@ -1246,7 +1245,6 @@ function FlowPage() {
         )}
       </div>
 
-
       {/* Phones: the writing surface arrives when it's asked for, then leaves. */}
       <Sheet
         open={composerSheet}
@@ -1255,10 +1253,7 @@ function FlowPage() {
           if (!open) setReplyTo(null);
         }}
       >
-        <SheetContent
-          side="bottom"
-          className="max-h-[85dvh] border-border bg-surface p-0"
-        >
+        <SheetContent side="bottom" className="max-h-[85dvh] border-border bg-surface p-0">
           <SheetTitle className="sr-only">Write a note</SheetTitle>
           <Composer
             focusOnMount
@@ -1270,7 +1265,6 @@ function FlowPage() {
           />
         </SheetContent>
       </Sheet>
-
     </div>
   );
 }

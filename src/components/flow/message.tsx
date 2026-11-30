@@ -51,6 +51,7 @@ import { FlowEditorSurface, FlowToolbar, useFlowEditor } from "./rich-editor";
 import { TagLink } from "./tag-chip";
 import { LinkCard, firstLink } from "./link-card";
 import { darkenBrightImages } from "@/lib/bright-images";
+import { maskPiiHtml, revealPiiClick } from "@/lib/privacy-html";
 
 /** Quiet "+" at the end of a note's tag row: search the notepad's own tags. */
 function TagPicker({
@@ -252,10 +253,13 @@ function MessageRowBase({
   onConfirmTag?: (tagId: string) => void;
   onAcknowledgeGraduation?: (tagId: string) => void;
 }) {
-  const html = useMemo(
+  // What the note really says: the editor and every save use this.
+  const rawHtml = useMemo(
     () => sanitizeHtml(message.content_html ?? textToHtml(message.content)),
     [message.content_html, message.content],
   );
+  // What's shown: customer addresses and phone numbers start hidden.
+  const html = useMemo(() => maskPiiHtml(rawHtml), [rawHtml]);
 
   // While a popup from the action bar is open, the bar must stay put.
   const [reminderOpen, setReminderOpen] = useState(false);
@@ -405,492 +409,495 @@ function MessageRowBase({
       )}
       {swipeX > 0 && (
         <div className="flow-swipe-done" aria-hidden>
-          {message.is_completed ? (
-            <RotateCcw className="h-4 w-4" />
-          ) : (
-            <Check className="h-4 w-4" />
-          )}
+          {message.is_completed ? <RotateCcw className="h-4 w-4" /> : <Check className="h-4 w-4" />}
         </div>
       )}
-    <article
-      ref={rowRef}
-      data-message-id={message.id}
-      data-reply={isReply ? "true" : undefined}
-      data-tap-reveal={isTouch ? "true" : undefined}
-      onClick={handleTap}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
-      onTouchCancel={onTouchEnd}
-      style={{
-        transform: swipeX ? `translate3d(${swipeX}px,0,0)` : undefined,
-        transition: swipeStart.current ? "none" : "transform 180ms var(--ease-enter)",
-        backgroundColor: swipeX ? "var(--background)" : undefined,
-      }}
-      className={cn(
-        "flow-row group relative flex flex-wrap gap-3 rounded-md transition-colors duration-200 flow-row-pad sm:flex-nowrap sm:gap-4",
-        (actionsOpen || expanded) && "flow-row-open",
-
-        isEditing && "bg-surface",
-        expanded && "bg-surface/55",
-        isReplyTarget && "bg-surface/55",
-      )}
-    >
-
-
-      {/* Left margin: a fixed gutter, so text lines up whether or not a note
-          shows its time. Later notes in a burst reveal their time on hover. */}
-      <div
-        className="flow-meta hidden w-[4.75rem] shrink-0 flex-row items-center gap-2 whitespace-nowrap sm:flex"
-        style={{ height: "calc(var(--flow-text-size, 0.9375rem) * var(--flow-line-height, 1.55))" }}
-      >
-        <div
-          className={cn(
-            "font-mono text-micro leading-none tabular-nums tracking-[0.01em] whitespace-nowrap text-ai-muted",
-            !showTime && !isReply && "flow-time-hover",
-          )}
-        >
-          <time
-            dateTime={message.created_at}
-            title={
-              new Date(message.created_at).toLocaleString() +
-              (message.edited_at ? ` · edited ${new Date(message.edited_at).toLocaleString()}` : "")
-            }
-          >
-            {timeLabel(message.created_at)}
-          </time>
-          {offset && <span> · {offset}</span>}
-        </div>
-      </div>
-
-      {/* The checkbox slot is always reserved, so every note's text starts at
-          the same edge whether or not it is a task. */}
-      <div
-        className="hidden w-[15px] shrink-0 items-center sm:flex"
-        style={{ height: "calc(var(--flow-text-size, 0.9375rem) * var(--flow-line-height, 1.55))" }}
-      >
-        {showCheckbox && <DoneBox done={message.is_completed} onToggle={onToggleComplete} />}
-      </div>
-
-      <div
+      <article
+        ref={rowRef}
+        data-message-id={message.id}
+        data-reply={isReply ? "true" : undefined}
+        data-tap-reveal={isTouch ? "true" : undefined}
+        onClick={handleTap}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchEnd}
+        style={{
+          transform: swipeX ? `translate3d(${swipeX}px,0,0)` : undefined,
+          transition: swipeStart.current ? "none" : "transform 180ms var(--ease-enter)",
+          backgroundColor: swipeX ? "var(--background)" : undefined,
+        }}
         className={cn(
-          "min-w-0 flex-1",
-          isReply && "flow-reply-rail pl-3.5 sm:pl-4",
-        )}
-        style={depth > 1 ? { marginLeft: `${(depth - 1) * 1.1}rem` } : undefined}
-      >
-        {isEditing ? (
-          <MessageEditor initialHtml={html} onCancel={onCancelEdit} onSave={onSaveEdit} />
-        ) : (
-          <>
-            {/* Narrow screens have no gutter: the time leads a burst instead. */}
-            {(showTime || isReply) && (
-              <div className="mb-0.5 flex flex-wrap items-center gap-2 font-mono text-micro tabular-nums tracking-[0.01em] text-ai-muted sm:hidden">
-                <time dateTime={message.created_at}>{timeLabel(message.created_at)}</time>
-                {offset && <span> · {offset}</span>}
-              </div>
-            )}
+          "flow-row group relative flex flex-wrap gap-3 rounded-md transition-colors duration-200 flow-row-pad sm:flex-nowrap sm:gap-4",
+          (actionsOpen || expanded) && "flow-row-open",
 
-            <div className="flex min-w-0 items-start gap-2.5">
-              {showCheckbox && (
-                <div
-                  className="flex shrink-0 items-center sm:hidden"
-                  style={{
-                    height: "calc(var(--flow-text-size, 0.9375rem) * var(--flow-line-height, 1.55))",
-                  }}
-                >
-                  <DoneBox done={message.is_completed} onToggle={onToggleComplete} />
+          isEditing && "bg-surface",
+          expanded && "bg-surface/55",
+          isReplyTarget && "bg-surface/55",
+        )}
+      >
+        {/* Left margin: a fixed gutter, so text lines up whether or not a note
+          shows its time. Later notes in a burst reveal their time on hover. */}
+        <div
+          className="flow-meta hidden w-[4.75rem] shrink-0 flex-row items-center gap-2 whitespace-nowrap sm:flex"
+          style={{
+            height: "calc(var(--flow-text-size, 0.9375rem) * var(--flow-line-height, 1.55))",
+          }}
+        >
+          <div
+            className={cn(
+              "font-mono text-micro leading-none tabular-nums tracking-[0.01em] whitespace-nowrap text-ai-muted",
+              !showTime && !isReply && "flow-time-hover",
+            )}
+          >
+            <time
+              dateTime={message.created_at}
+              title={
+                new Date(message.created_at).toLocaleString() +
+                (message.edited_at
+                  ? ` · edited ${new Date(message.edited_at).toLocaleString()}`
+                  : "")
+              }
+            >
+              {timeLabel(message.created_at)}
+            </time>
+            {offset && <span> · {offset}</span>}
+          </div>
+        </div>
+
+        {/* The checkbox slot is always reserved, so every note's text starts at
+          the same edge whether or not it is a task. */}
+        <div
+          className="hidden w-[15px] shrink-0 items-center sm:flex"
+          style={{
+            height: "calc(var(--flow-text-size, 0.9375rem) * var(--flow-line-height, 1.55))",
+          }}
+        >
+          {showCheckbox && <DoneBox done={message.is_completed} onToggle={onToggleComplete} />}
+        </div>
+
+        <div
+          className={cn("min-w-0 flex-1", isReply && "flow-reply-rail pl-3.5 sm:pl-4")}
+          style={depth > 1 ? { marginLeft: `${(depth - 1) * 1.1}rem` } : undefined}
+        >
+          {isEditing ? (
+            <MessageEditor initialHtml={rawHtml} onCancel={onCancelEdit} onSave={onSaveEdit} />
+          ) : (
+            <>
+              {/* Narrow screens have no gutter: the time leads a burst instead. */}
+              {(showTime || isReply) && (
+                <div className="mb-0.5 flex flex-wrap items-center gap-2 font-mono text-micro tabular-nums tracking-[0.01em] text-ai-muted sm:hidden">
+                  <time dateTime={message.created_at}>{timeLabel(message.created_at)}</time>
+                  {offset && <span> · {offset}</span>}
                 </div>
               )}
-              <div
-                ref={proseRef}
-                className={cn(
-                  "flow-prose min-w-0 flex-1",
-                  message.is_completed && "text-muted-foreground line-through decoration-1",
+
+              <div className="flex min-w-0 items-start gap-2.5">
+                {showCheckbox && (
+                  <div
+                    className="flex shrink-0 items-center sm:hidden"
+                    style={{
+                      height:
+                        "calc(var(--flow-text-size, 0.9375rem) * var(--flow-line-height, 1.55))",
+                    }}
+                  >
+                    <DoneBox done={message.is_completed} onToggle={onToggleComplete} />
+                  </div>
                 )}
-              >
-                {showOriginal && originalHtml ? (
-                  <span className="text-muted-foreground" dangerouslySetInnerHTML={{ __html: originalHtml }} />
-                ) : linkOnly && link ? (
-                  <LinkCard
-                    url={link}
-                    messageId={message.id}
-                    fallback={<span dangerouslySetInnerHTML={{ __html: html }} />}
-                  />
-                ) : (
-                  <>
-                    <span dangerouslySetInnerHTML={{ __html: html }} />
-                    {link && <LinkCard url={link} messageId={message.id} />}
-                  </>
-                )}
+                <div
+                  ref={proseRef}
+                  onClickCapture={revealPiiClick}
+                  className={cn(
+                    "flow-prose min-w-0 flex-1",
+                    message.is_completed && "text-muted-foreground line-through decoration-1",
+                  )}
+                >
+                  {showOriginal && originalHtml ? (
+                    <span
+                      className="text-muted-foreground"
+                      dangerouslySetInnerHTML={{ __html: originalHtml }}
+                    />
+                  ) : linkOnly && link ? (
+                    <LinkCard
+                      url={link}
+                      messageId={message.id}
+                      fallback={<span dangerouslySetInnerHTML={{ __html: html }} />}
+                    />
+                  ) : (
+                    <>
+                      <span dangerouslySetInnerHTML={{ __html: html }} />
+                      {link && <LinkCard url={link} messageId={message.id} />}
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
 
-            {/* Tags live under the text and expand with the row. */}
-            {(tags.length > 0 ||
-              message.ai_status === "pending" ||
-              canShowOriginal ||
-              dismissed ||
-              graduatedTag) && (
-              <div className="flow-tagwrap">
-                <div>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    {/* Organising is still running: hold the space it will fill
+              {/* Tags live under the text and expand with the row. */}
+              {(tags.length > 0 ||
+                message.ai_status === "pending" ||
+                canShowOriginal ||
+                dismissed ||
+                graduatedTag) && (
+                <div className="flow-tagwrap">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      {/* Organising is still running: hold the space it will fill
                         rather than letting tags shove the row on arrival. */}
-                    {tags.length === 0 && message.ai_status === "pending" && (
-                      <span
-                        aria-label="Organising…"
-                        className="font-mono text-micro leading-none tracking-[0.01em] text-ai-muted"
-                      >
-                        …
-                      </span>
-                    )}
-                    {tags.map((tag) => {
-                      // A tag Flow is still learning is offered, not asserted:
-                      // a leading "?", the fainter AI tone, and ✓/✕ controls.
-                      const isSuggested = message.suggestedTagIds?.includes(tag.id) ?? false;
-                      const isTentative = message.tentativeTagIds?.includes(tag.id) ?? false;
-                      return (
+                      {tags.length === 0 && message.ai_status === "pending" && (
                         <span
-                          key={tag.id}
-                          className="group/tag inline-flex items-center gap-1"
-                          title={isSuggested ? `Flow suggests ${tag.name}` : undefined}
+                          aria-label="Organising…"
+                          className="font-mono text-micro leading-none tracking-[0.01em] text-ai-muted"
                         >
-                          {isSuggested && (
-                            <span
-                              aria-hidden
-                              className="font-mono text-micro leading-none text-ai-muted"
-                            >
-                              ?
-                            </span>
-                          )}
-                          {/* Unsure reads fainter than sure — never a badge. */}
-                          <TagLink tag={tag} muted={isSuggested || isTentative} />
+                          …
+                        </span>
+                      )}
+                      {tags.map((tag) => {
+                        // A tag Flow is still learning is offered, not asserted:
+                        // a leading "?", the fainter AI tone, and ✓/✕ controls.
+                        const isSuggested = message.suggestedTagIds?.includes(tag.id) ?? false;
+                        const isTentative = message.tentativeTagIds?.includes(tag.id) ?? false;
+                        return (
+                          <span
+                            key={tag.id}
+                            className="group/tag inline-flex items-center gap-1"
+                            title={isSuggested ? `Flow suggests ${tag.name}` : undefined}
+                          >
+                            {isSuggested && (
+                              <span
+                                aria-hidden
+                                className="font-mono text-micro leading-none text-ai-muted"
+                              >
+                                ?
+                              </span>
+                            )}
+                            {/* Unsure reads fainter than sure — never a badge. */}
+                            <TagLink tag={tag} muted={isSuggested || isTentative} />
 
-                          {isSuggested && onConfirmTag && (
-                            <button
-                              type="button"
-                              aria-label={`Keep ${tag.name}`}
-                              title={`Keep ${tag.name}`}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                event.currentTarget.blur();
-                                onConfirmTag(tag.id);
-                              }}
-                              className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm text-ai-muted transition-colors duration-150 hover:text-foreground"
-                            >
-                              <Check className="h-2.5 w-2.5 [stroke-width:1.8]" />
-                            </button>
-                          )}
+                            {isSuggested && onConfirmTag && (
+                              <button
+                                type="button"
+                                aria-label={`Keep ${tag.name}`}
+                                title={`Keep ${tag.name}`}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  event.currentTarget.blur();
+                                  onConfirmTag(tag.id);
+                                }}
+                                className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm text-ai-muted transition-colors duration-150 hover:text-foreground"
+                              >
+                                <Check className="h-2.5 w-2.5 [stroke-width:1.8]" />
+                              </button>
+                            )}
 
-                          {onRemoveTag && (
-                            <button
-                              type="button"
-                              aria-label={
-                                isSuggested ? `Dismiss ${tag.name}` : `Remove ${tag.name}`
-                              }
-                              title={isSuggested ? `Dismiss ${tag.name}` : `Remove ${tag.name}`}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                event.currentTarget.blur();
-                                onRemoveTag(tag.id);
-                                // Never blocks the dismiss — just offers to learn.
-                                if (isSuggested) {
-                                  setReason("");
-                                  setDismissed({ id: tag.id, name: tag.name });
+                            {onRemoveTag && (
+                              <button
+                                type="button"
+                                aria-label={
+                                  isSuggested ? `Dismiss ${tag.name}` : `Remove ${tag.name}`
                                 }
+                                title={isSuggested ? `Dismiss ${tag.name}` : `Remove ${tag.name}`}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  event.currentTarget.blur();
+                                  onRemoveTag(tag.id);
+                                  // Never blocks the dismiss — just offers to learn.
+                                  if (isSuggested) {
+                                    setReason("");
+                                    setDismissed({ id: tag.id, name: tag.name });
+                                  }
+                                }}
+                                className={cn(
+                                  "h-3.5 w-3.5 items-center justify-center rounded-sm text-ai-muted hover:text-foreground focus-visible:inline-flex group-hover/tag:inline-flex [@media(hover:none)]:inline-flex",
+                                  // Takes no space until hovered, so tags sit evenly.
+                                  isSuggested ? "inline-flex" : "hidden",
+                                )}
+                              >
+                                <X className="h-2.5 w-2.5 [stroke-width:1.6]" />
+                              </button>
+                            )}
+                          </span>
+                        );
+                      })}
+
+                      {canShowOriginal && (
+                        <span className="inline-flex items-center gap-1.5 font-mono text-micro text-ai-muted">
+                          <button
+                            type="button"
+                            aria-pressed={showOriginal}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setShowOriginal((value) => !value);
+                            }}
+                            title={
+                              showOriginal ? "Show the cleaned version" : "Show what you typed"
+                            }
+                            className="inline-flex h-6 items-center rounded px-1 hover:text-foreground max-sm:h-8"
+                          >
+                            {showOriginal ? "original" : "cleaned"}
+                          </button>
+                          {showOriginal && onRestoreOriginal && (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setShowOriginal(false);
+                                onRestoreOriginal();
                               }}
-                              className={cn(
-                                "h-3.5 w-3.5 items-center justify-center rounded-sm text-ai-muted hover:text-foreground focus-visible:inline-flex group-hover/tag:inline-flex [@media(hover:none)]:inline-flex",
-                                // Takes no space until hovered, so tags sit evenly.
-                                isSuggested ? "inline-flex" : "hidden",
-                              )}
+                              className="inline-flex h-6 items-center rounded px-1 text-primary hover:brightness-110 max-sm:h-8"
                             >
-                              <X className="h-2.5 w-2.5 [stroke-width:1.6]" />
+                              undo cleanup
                             </button>
                           )}
                         </span>
-                      );
-                    })}
+                      )}
+                    </div>
 
-                    {canShowOriginal && (
-                      <span className="inline-flex items-center gap-1.5 font-mono text-micro text-ai-muted">
+                    {/* Optional: say why that suggestion was wrong. */}
+                    {dismissed && (
+                      <form
+                        onClick={(event) => event.stopPropagation()}
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          const text = reason.trim();
+                          closeReason();
+                          if (text) {
+                            void saveExclusion({
+                              data: { tagId: dismissed.id, reason: text },
+                            }).catch(() => undefined);
+                          }
+                        }}
+                        className="flex items-center gap-2 pt-1.5"
+                      >
+                        <input
+                          autoFocus
+                          value={reason}
+                          onChange={(event) => setReason(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Escape") {
+                              event.stopPropagation();
+                              closeReason();
+                            }
+                          }}
+                          placeholder={`Why not ${dismissed.name}? (optional)`}
+                          className="w-full max-w-xs border-b border-border bg-transparent pb-0.5 text-[11.5px] text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
+                        />
                         <button
                           type="button"
-                          aria-pressed={showOriginal}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setShowOriginal((value) => !value);
-                          }}
-                          title={showOriginal ? "Show the cleaned version" : "Show what you typed"}
-                          className="inline-flex h-6 items-center rounded px-1 hover:text-foreground max-sm:h-8"
+                          onClick={closeReason}
+                          aria-label="Skip"
+                          className="text-[11px] text-muted-foreground/60 hover:text-foreground"
                         >
-                          {showOriginal ? "original" : "cleaned"}
+                          Skip
                         </button>
-                        {showOriginal && onRestoreOriginal && (
+                      </form>
+                    )}
+
+                    {/* Shown once, the moment a tag has earned its automation. */}
+                    {graduatedTag && (
+                      <div className="flex items-center gap-2 pt-1.5 text-[11px] text-muted-foreground/70">
+                        <span>Flow will now add {graduatedTag.name} on its own.</span>
+                        {onAcknowledgeGraduation && (
                           <button
                             type="button"
                             onClick={(event) => {
                               event.stopPropagation();
-                              setShowOriginal(false);
-                              onRestoreOriginal();
+                              onAcknowledgeGraduation(graduatedTag.id);
                             }}
-                            className="inline-flex h-6 items-center rounded px-1 text-primary hover:brightness-110 max-sm:h-8"
+                            className="underline decoration-dotted transition-colors hover:text-foreground"
                           >
-                            undo cleanup
+                            Got it
                           </button>
                         )}
-                      </span>
+                      </div>
                     )}
                   </div>
-
-                  {/* Optional: say why that suggestion was wrong. */}
-                  {dismissed && (
-                    <form
-                      onClick={(event) => event.stopPropagation()}
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        const text = reason.trim();
-                        closeReason();
-                        if (text) {
-                          void saveExclusion({ data: { tagId: dismissed.id, reason: text } }).catch(
-                            () => undefined,
-                          );
-                        }
-                      }}
-                      className="flex items-center gap-2 pt-1.5"
-                    >
-                      <input
-                        autoFocus
-                        value={reason}
-                        onChange={(event) => setReason(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Escape") {
-                            event.stopPropagation();
-                            closeReason();
-                          }
-                        }}
-                        placeholder={`Why not ${dismissed.name}? (optional)`}
-                        className="w-full max-w-xs border-b border-border bg-transparent pb-0.5 text-[11.5px] text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={closeReason}
-                        aria-label="Skip"
-                        className="text-[11px] text-muted-foreground/60 hover:text-foreground"
-                      >
-                        Skip
-                      </button>
-                    </form>
-                  )}
-
-                  {/* Shown once, the moment a tag has earned its automation. */}
-                  {graduatedTag && (
-                    <div className="flex items-center gap-2 pt-1.5 text-[11px] text-muted-foreground/70">
-                      <span>Flow will now add {graduatedTag.name} on its own.</span>
-                      {onAcknowledgeGraduation && (
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onAcknowledgeGraduation(graduatedTag.id);
-                          }}
-                          className="underline decoration-dotted transition-colors hover:text-foreground"
-                        >
-                          Got it
-                        </button>
-                      )}
-                    </div>
-                  )}
                 </div>
-              </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Right margin: the four actions, no card, no border, no shadow. */}
+        {!isEditing && (
+          <div
+            className={cn(
+              // Mouse screens float this as a small toolbar over the row's top
+              // edge (see .flow-toolbar); touch screens show it as a row on tap.
+              "flow-acts flow-toolbar flex w-full items-center gap-1",
+              isReply && "pl-3.5",
             )}
-          </>
-        )}
-      </div>
-
-      {/* Right margin: the four actions, no card, no border, no shadow. */}
-      {!isEditing && (
-        <div
-          className={cn(
-            // Mouse screens float this as a small toolbar over the row's top
-            // edge (see .flow-toolbar); touch screens show it as a row on tap.
-            "flow-acts flow-toolbar flex w-full items-center gap-1",
-            isReply && "pl-3.5",
-          )}
-        >
-          {onAddTag && (
-            <TagPicker
-              appliedIds={tags.map((tag) => tag.id)}
-              onPick={onAddTag}
-              onOpenChange={setTagPickerOpen}
-              open={tagPickerOpen}
-              triggerClassName={actionButton}
-            />
-          )}
-
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              event.currentTarget.blur();
-              onReply();
-            }}
-            aria-label="Reply"
-            title="Reply"
-            className={actionButton}
           >
-            <Reply className={iconClass} />
-          </button>
+            {onAddTag && (
+              <TagPicker
+                appliedIds={tags.map((tag) => tag.id)}
+                onPick={onAddTag}
+                onOpenChange={setTagPickerOpen}
+                open={tagPickerOpen}
+                triggerClassName={actionButton}
+              />
+            )}
 
-          {/* Only an edited note has earlier versions to look at. */}
-          {message.edited_at && (
-            <HistoryPopover
-              messageId={message.id}
-              onOpenChange={setHistoryOpen}
-              className={actionButton}
-            />
-          )}
-
-          {onSetType && (
-            <Popover open={saveOpen} onOpenChange={setSaveOpen}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  onClick={(event) => event.stopPropagation()}
-                  aria-label="Save this"
-                  title="Save this"
-                  className={cn(actionButton, message.type === "pinned" && "text-primary")}
-                >
-                  <BookmarkPlus className={iconClass} />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="end"
-                onClick={(event) => event.stopPropagation()}
-                className="w-44 p-1 text-[12.5px]"
-              >
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
-                  onClick={() => {
-                    setSaveOpen(false);
-                    onSetType(message.type === "pinned" ? "stream" : "pinned");
-                  }}
-                >
-                  <Pin className="h-3.5 w-3.5" />
-                  {message.type === "pinned" ? "Unpin" : "Pin"}
-                </button>
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
-                  onClick={() => {
-                    setSaveOpen(false);
-                    onSetType("reference");
-                  }}
-                >
-                  <BookmarkPlus className="h-3.5 w-3.5" />
-                  {message.type === "pinned" ? "Move to Reference" : "Reference"}
-                </button>
-              </PopoverContent>
-            </Popover>
-          )}
-
-          <ReminderPopover
-            value={message.remind_at}
-            onChange={onSetReminder}
-            align="end"
-            open={reminderOpen}
-            onOpenChange={setReminderOpen}
-          >
             <button
               type="button"
-              onClick={(event) => event.stopPropagation()}
-              aria-label={message.remind_at ? "Change reminder" : "Set reminder"}
-              title={
-                message.remind_at ? `Reminder · ${reminderLabel(message.remind_at)}` : "Remind me"
-              }
-              className={cn(actionButton, message.remind_at && "text-primary")}
+              onClick={(event) => {
+                event.stopPropagation();
+                event.currentTarget.blur();
+                onReply();
+              }}
+              aria-label="Reply"
+              title="Reply"
+              className={actionButton}
             >
-              <AlarmIcon />
+              <Reply className={iconClass} />
             </button>
-          </ReminderPopover>
 
-          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-            <DropdownMenuTrigger asChild>
+            {/* Only an edited note has earlier versions to look at. */}
+            {message.edited_at && (
+              <HistoryPopover
+                messageId={message.id}
+                onOpenChange={setHistoryOpen}
+                className={actionButton}
+              />
+            )}
+
+            {onSetType && (
+              <Popover open={saveOpen} onOpenChange={setSaveOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={(event) => event.stopPropagation()}
+                    aria-label="Save this"
+                    title="Save this"
+                    className={cn(actionButton, message.type === "pinned" && "text-primary")}
+                  >
+                    <BookmarkPlus className={iconClass} />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="end"
+                  onClick={(event) => event.stopPropagation()}
+                  className="w-44 p-1 text-[12.5px]"
+                >
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                    onClick={() => {
+                      setSaveOpen(false);
+                      onSetType(message.type === "pinned" ? "stream" : "pinned");
+                    }}
+                  >
+                    <Pin className="h-3.5 w-3.5" />
+                    {message.type === "pinned" ? "Unpin" : "Pin"}
+                  </button>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                    onClick={() => {
+                      setSaveOpen(false);
+                      onSetType("reference");
+                    }}
+                  >
+                    <BookmarkPlus className="h-3.5 w-3.5" />
+                    {message.type === "pinned" ? "Move to Reference" : "Reference"}
+                  </button>
+                </PopoverContent>
+              </Popover>
+            )}
+
+            <ReminderPopover
+              value={message.remind_at}
+              onChange={onSetReminder}
+              align="end"
+              open={reminderOpen}
+              onOpenChange={setReminderOpen}
+            >
               <button
                 type="button"
                 onClick={(event) => event.stopPropagation()}
-                aria-label="More actions"
-                className={actionButton}
+                aria-label={message.remind_at ? "Change reminder" : "Set reminder"}
+                title={
+                  message.remind_at ? `Reminder · ${reminderLabel(message.remind_at)}` : "Remind me"
+                }
+                className={cn(actionButton, message.remind_at && "text-primary")}
               >
-                <MoreHorizontal className={iconClass} />
+                <AlarmIcon />
               </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              onClick={(event) => event.stopPropagation()}
-              className="w-44 text-[12.5px]"
-            >
-              {message.is_completed && (
-                <>
-                  <DropdownMenuItem onSelect={() => onToggleComplete()}>
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Mark as not done
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                </>
-              )}
-              <DropdownMenuItem onSelect={() => onStartEdit()}>
-                <Pencil className="h-3.5 w-3.5" />
-                Edit note
-              </DropdownMenuItem>
-              {appliedTaskTag && onRemoveTag ? (
-                <DropdownMenuItem onSelect={() => onRemoveTag(appliedTaskTag.id)}>
-                  <X className="h-3.5 w-3.5" />
-                  Not a task
-                </DropdownMenuItem>
-              ) : (
-                taskTag &&
-                onAddTag && (
-                  <DropdownMenuItem onSelect={() => onAddTag(taskTag.id)}>
-                    <SquareCheck className="h-3.5 w-3.5" />
-                    Make it a task
-                  </DropdownMenuItem>
-                )
-              )}
-              <DropdownMenuSeparator />
-              {message.ai_cleaned && onRestoreOriginal && (
-                <>
-                  <DropdownMenuItem onSelect={() => onRestoreOriginal()}>
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Restore original
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                </>
-              )}
-              {message.remind_at && (
-                <DropdownMenuItem onSelect={() => onSetReminder(null)}>
-                  <BellOff className="h-3.5 w-3.5" />
-                  Clear reminder
-                </DropdownMenuItem>
-              )}
-              {message.remind_at && <DropdownMenuSeparator />}
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onSelect={() => onDeleteNow()}
+            </ReminderPopover>
+
+            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  onClick={(event) => event.stopPropagation()}
+                  aria-label="More actions"
+                  className={actionButton}
+                >
+                  <MoreHorizontal className={iconClass} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                onClick={(event) => event.stopPropagation()}
+                className="w-44 text-[12.5px]"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                {hasReplies ? "Delete thread" : "Delete note"}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      )}
-    </article>
+                {message.is_completed && (
+                  <>
+                    <DropdownMenuItem onSelect={() => onToggleComplete()}>
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Mark as not done
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                <DropdownMenuItem onSelect={() => onStartEdit()}>
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit note
+                </DropdownMenuItem>
+                {appliedTaskTag && onRemoveTag ? (
+                  <DropdownMenuItem onSelect={() => onRemoveTag(appliedTaskTag.id)}>
+                    <X className="h-3.5 w-3.5" />
+                    Not a task
+                  </DropdownMenuItem>
+                ) : (
+                  taskTag &&
+                  onAddTag && (
+                    <DropdownMenuItem onSelect={() => onAddTag(taskTag.id)}>
+                      <SquareCheck className="h-3.5 w-3.5" />
+                      Make it a task
+                    </DropdownMenuItem>
+                  )
+                )}
+                <DropdownMenuSeparator />
+                {message.ai_cleaned && onRestoreOriginal && (
+                  <>
+                    <DropdownMenuItem onSelect={() => onRestoreOriginal()}>
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Restore original
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                {message.remind_at && (
+                  <DropdownMenuItem onSelect={() => onSetReminder(null)}>
+                    <BellOff className="h-3.5 w-3.5" />
+                    Clear reminder
+                  </DropdownMenuItem>
+                )}
+                {message.remind_at && <DropdownMenuSeparator />}
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onSelect={() => onDeleteNow()}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {hasReplies ? "Delete thread" : "Delete note"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
+      </article>
     </div>
   );
-
 }
 
 /** A task's checkbox. Ticking crosses the note off; unticking brings it back. */

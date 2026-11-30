@@ -20,7 +20,10 @@ import { fieldClass, SettingsField, SettingsHint } from "./settings-primitives";
 const MEMORY_KEY = ["memory"] as const;
 
 function splitList(value: string) {
-  return value.split(",").map((v) => v.trim()).filter(Boolean);
+  return value
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
 }
 
 /** Settings → What Flow knows: clients, their profiles, and the user's shorthand. */
@@ -63,9 +66,9 @@ export function MemorySection() {
     <div className="space-y-8">
       <div className="space-y-3">
         <SettingsHint>
-          What Flow uses to understand your notes: which tags are clients, what you call them, who comes up
-          with them, and your shorthand. It learns from your corrections each night; anything you change here
-          is kept as you set it.
+          What Flow uses to understand your notes: which tags are clients, what you call them, who
+          comes up with them, and your shorthand. It learns from your corrections each night;
+          anything you change here is kept as you set it.
         </SettingsHint>
         <div className="flex items-center gap-3">
           <button
@@ -141,7 +144,11 @@ function ClientRow({ client, onChanged }: { client: MemoryTag; onChanged: () => 
   return (
     <li className="px-3 py-2">
       <div className="flex items-center gap-2.5">
-        <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: tagAccent(client.color) }} />
+        <span
+          aria-hidden
+          className="h-2 w-2 shrink-0 rounded-full"
+          style={{ backgroundColor: tagAccent(client.color) }}
+        />
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -191,12 +198,16 @@ function ClientRow({ client, onChanged }: { client: MemoryTag; onChanged: () => 
               inputMode="numeric"
               value={linger}
               onChange={(e) => setLinger(e.target.value.replace(/\D/g, ""))}
-              onBlur={() => void save({ tagId: client.tagId, lingerDays: linger ? Number(linger) : null })}
+              onBlur={() =>
+                void save({ tagId: client.tagId, lingerDays: linger ? Number(linger) : null })
+              }
               placeholder="14"
             />
           </SettingsField>
           <p className="self-end font-mono text-micro text-ai-muted">
-            {client.cadenceDays ? `usually every ${client.cadenceDays} days` : "cadence not learned yet"}
+            {client.cadenceDays
+              ? `usually every ${client.cadenceDays} days`
+              : "cadence not learned yet"}
           </p>
         </div>
       )}
@@ -233,14 +244,20 @@ function GlossaryEditor({
       <h3 className="text-[13px] font-medium text-foreground">Your shorthand</h3>
       <ul className="divide-y divide-border/60 rounded-lg border border-border">
         {entries.length === 0 && (
-          <li className="px-3 py-2 font-mono text-micro text-ai-muted">nothing yet — add one below or let Flow learn</li>
+          <li className="px-3 py-2 font-mono text-micro text-ai-muted">
+            nothing yet — add one below or let Flow learn
+          </li>
         )}
         {entries.map((entry) => (
           <li key={entry.id} className="flex items-center gap-3 px-3 py-1.5">
             <span className="font-mono text-[12.5px] text-foreground">{entry.term}</span>
             <span className="text-muted-foreground">→</span>
-            <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{entry.expansion}</span>
-            <span className="font-mono text-micro text-ai-muted">{entry.source === "user" ? "yours" : `learned ×${entry.hits}`}</span>
+            <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">
+              {entry.expansion}
+            </span>
+            <span className="font-mono text-micro text-ai-muted">
+              {entry.source === "user" ? "yours" : `learned ×${entry.hits}`}
+            </span>
             <button
               type="button"
               aria-label={`Delete ${entry.term}`}
@@ -253,10 +270,25 @@ function GlossaryEditor({
         ))}
       </ul>
       <form onSubmit={(e) => void add(e)} className="flex flex-wrap items-center gap-2">
-        <input className={`${fieldClass} w-32`} value={term} onChange={(e) => setTerm(e.target.value)} placeholder="eli" aria-label="Word" />
+        <input
+          className={`${fieldClass} w-32`}
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+          placeholder="eli"
+          aria-label="Word"
+        />
         <span className="text-muted-foreground">→</span>
-        <input className={`${fieldClass} min-w-0 flex-1`} value={expansion} onChange={(e) => setExpansion(e.target.value)} placeholder="Eli Ramos (FWFG)" aria-label="Means" />
-        <button type="submit" className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-[12.5px] font-medium text-primary-foreground">
+        <input
+          className={`${fieldClass} min-w-0 flex-1`}
+          value={expansion}
+          onChange={(e) => setExpansion(e.target.value)}
+          placeholder="Eli Ramos (FWFG)"
+          aria-label="Means"
+        />
+        <button
+          type="submit"
+          className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-[12.5px] font-medium text-primary-foreground"
+        >
           Add
         </button>
       </form>

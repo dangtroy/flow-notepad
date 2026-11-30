@@ -52,7 +52,6 @@ export const DEFAULT_APPEARANCE: Appearance = {
   tagSort: "alphabetical",
 };
 
-
 export const APPEARANCE_STORAGE_KEY = "flow-appearance";
 export const APPEARANCE_EVENT = "flow-appearance";
 
@@ -123,7 +122,6 @@ const SIDEBAR_WIDTHS: Record<SidebarWidth, string> = {
   default: "13.5rem",
   wide: "17rem",
 };
-
 
 export function resolveTheme(theme: ThemeChoice): "light" | "dark" {
   if (theme !== "system") return theme;

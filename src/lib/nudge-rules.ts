@@ -37,7 +37,13 @@ function snippet(text: string, max = 60) {
 
 /** Open tasks untouched for longer than their client's patience (default 14 days). */
 export function lingeringNudges(
-  tasks: Array<{ id: string; content: string; updatedAt: string; clientTagIds: string[]; isCompleted: boolean }>,
+  tasks: Array<{
+    id: string;
+    content: string;
+    updatedAt: string;
+    clientTagIds: string[];
+    isCompleted: boolean;
+  }>,
   lingerByTag: Map<string, number>,
   now = Date.now(),
   defaultDays = 14,
@@ -46,7 +52,9 @@ export function lingeringNudges(
   for (const task of tasks) {
     if (task.isCompleted) continue;
     const limit = Math.min(
-      ...(task.clientTagIds.length ? task.clientTagIds.map((id) => lingerByTag.get(id) ?? defaultDays) : [defaultDays]),
+      ...(task.clientTagIds.length
+        ? task.clientTagIds.map((id) => lingerByTag.get(id) ?? defaultDays)
+        : [defaultDays]),
     );
     const days = Math.floor((now - new Date(task.updatedAt).getTime()) / DAY);
     if (days < limit) continue;
@@ -63,17 +71,32 @@ export function lingeringNudges(
   return out;
 }
 
-const FOLLOW_UP = /\b(follow(?:ing)?[\s-]?up|check(?:ing)?[\s-]in|waiting (?:on|for)|ping|chase|circle back|hear back|get back to)\b/i;
+const FOLLOW_UP =
+  /\b(follow(?:ing)?[\s-]?up|check(?:ing)?[\s-]in|waiting (?:on|for)|ping|chase|circle back|hear back|get back to)\b/i;
 
 /** Capitalised names after the first word, or names Flow already knows. */
 export function mentionsPerson(text: string, knownPeople: string[] = []): boolean {
   const lower = text.toLowerCase();
-  if (knownPeople.some((name) => name.length > 1 && new RegExp(`\\b${name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(lower))) {
+  if (
+    knownPeople.some(
+      (name) =>
+        name.length > 1 &&
+        new RegExp(`\\b${name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(
+          lower,
+        ),
+    )
+  ) {
     return true;
   }
   if (/@\w+/.test(text)) return true;
   const words = text.split(/\s+/).slice(1);
-  return words.some((w) => /^\p{Lu}\p{Ll}{2,}[,.!?:]?$/u.test(w) && !/^(I|I'm|I'll|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/i.test(w.replace(/[,.!?:]$/, "")));
+  return words.some(
+    (w) =>
+      /^\p{Lu}\p{Ll}{2,}[,.!?:]?$/u.test(w) &&
+      !/^(I|I'm|I'll|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/i.test(
+        w.replace(/[,.!?:]$/, ""),
+      ),
+  );
 }
 
 /** "need to follow up" with no person or no date: ask who and when. */
@@ -85,11 +108,12 @@ export function followUpNudge(
   const hasPerson = mentionsPerson(note.content, knownPeople);
   const hasDate = Boolean(note.dueAt || note.remindAt) || mentionsDate(note.content);
   if (hasPerson && hasDate) return null;
-  const question = !hasPerson && !hasDate
-    ? "follow up with who? when?"
-    : !hasPerson
-      ? "follow up with who?"
-      : "when should you follow up?";
+  const question =
+    !hasPerson && !hasDate
+      ? "follow up with who? when?"
+      : !hasPerson
+        ? "follow up with who?"
+        : "when should you follow up?";
   return {
     kind: "follow_up",
     question: `${question} “${snippet(note.content, 40)}”`,
@@ -101,17 +125,27 @@ export function followUpNudge(
 }
 
 /** Details a note can carry, detected by pattern. */
-export const DETAIL_DETECTORS: Record<string, { label: string; test: (text: string) => boolean }> = {
-  size: { label: "a size", test: (t) => /\b(xxs|xs|xl|xxl|[2-5]xl|small|medium|large|size\s+\w+)\b/i.test(t) },
-  address: { label: "an address", test: (t) => splitPii(t).some((s) => s.kind === "address") },
-  amount: { label: "an amount", test: (t) => /[$€£]\s?\d|\b\d+(\.\d\d)?\s?(usd|dollars)\b/i.test(t) },
-  date: { label: "a date", test: (t) => mentionsDate(t) },
-  code: { label: "a code", test: (t) => /\b[A-Z0-9]{5,}\b/.test(t) && /\b(code|promo|coupon|discount)\b/i.test(t) },
-  endDate: {
-    label: "an end date",
-    test: (t) => /\b(ends?|expires?|until|thru|through)\b/i.test(t) && mentionsDate(t),
-  },
-};
+export const DETAIL_DETECTORS: Record<string, { label: string; test: (text: string) => boolean }> =
+  {
+    size: {
+      label: "a size",
+      test: (t) => /\b(xxs|xs|xl|xxl|[2-5]xl|small|medium|large|size\s+\w+)\b/i.test(t),
+    },
+    address: { label: "an address", test: (t) => splitPii(t).some((s) => s.kind === "address") },
+    amount: {
+      label: "an amount",
+      test: (t) => /[$€£]\s?\d|\b\d+(\.\d\d)?\s?(usd|dollars)\b/i.test(t),
+    },
+    date: { label: "a date", test: (t) => mentionsDate(t) },
+    code: {
+      label: "a code",
+      test: (t) => /\b[A-Z0-9]{5,}\b/.test(t) && /\b(code|promo|coupon|discount)\b/i.test(t),
+    },
+    endDate: {
+      label: "an end date",
+      test: (t) => /\b(ends?|expires?|until|thru|through)\b/i.test(t) && mentionsDate(t),
+    },
+  };
 
 /**
  * Compares a new note to its closest past notes: if most of them (60%+, at
@@ -142,7 +176,11 @@ export function missingDetailNudge(
 }
 
 function tokens(text: string) {
-  return new Set((text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((w) => !["the", "and", "for", "need", "with"].includes(w)));
+  return new Set(
+    (text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(
+      (w) => !["the", "and", "for", "need", "with"].includes(w),
+    ),
+  );
 }
 
 export function jaccard(a: string, b: string) {
@@ -156,7 +194,13 @@ export function jaccard(a: string, b: string) {
 
 /** The same open task logged twice; if their dates disagree, say so. */
 export function duplicateTaskNudges(
-  tasks: Array<{ id: string; content: string; createdAt: string; dueAt: string | null; isCompleted: boolean }>,
+  tasks: Array<{
+    id: string;
+    content: string;
+    createdAt: string;
+    dueAt: string | null;
+    isCompleted: boolean;
+  }>,
   threshold = 0.8,
 ): NudgeDraft[] {
   const open = tasks.filter((t) => !t.isCompleted);
@@ -169,7 +213,8 @@ export function duplicateTaskNudges(
       if (used.has(a.id) || used.has(b.id)) continue;
       if (jaccard(a.content, b.content) < threshold) continue;
       const [older, newer] = a.createdAt <= b.createdAt ? [a, b] : [b, a];
-      const conflicting = older.dueAt && newer.dueAt && older.dueAt.slice(0, 10) !== newer.dueAt.slice(0, 10);
+      const conflicting =
+        older.dueAt && newer.dueAt && older.dueAt.slice(0, 10) !== newer.dueAt.slice(0, 10);
       used.add(a.id);
       used.add(b.id);
       out.push({

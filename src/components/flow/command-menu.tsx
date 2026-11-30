@@ -79,19 +79,18 @@ export function CommandMenu({
                   value={`search ${trimmed}`}
                   // Search narrows whatever view is open, as the top bar does.
                   onSelect={() =>
-                    run(() =>
-                      void navigate({
-                        to: "/stream",
-                        search: (prev) => ({ ...prev, q: trimmed }),
-                      }),
+                    run(
+                      () =>
+                        void navigate({
+                          to: "/stream",
+                          search: (prev) => ({ ...prev, q: trimmed }),
+                        }),
                     )
                   }
                   className={itemClass}
                 >
                   <Search className="h-3.5 w-3.5 shrink-0 [stroke-width:1.5]" />
-                  <span className="min-w-0 truncate">
-                    Search notes for “{trimmed}”
-                  </span>
+                  <span className="min-w-0 truncate">Search notes for “{trimmed}”</span>
                   <span className={hintClass}>enter</span>
                 </CommandItem>
               </CommandGroup>
@@ -105,14 +104,15 @@ export function CommandMenu({
                   // Same normalisation the view tabs use: "all" is the absence
                   // of a view, and everything else in the URL is kept.
                   onSelect={() =>
-                    run(() =>
-                      void navigate({
-                        to: "/stream",
-                        search: (prev) => ({
-                          ...prev,
-                          view: option.value === "all" ? undefined : option.value,
+                    run(
+                      () =>
+                        void navigate({
+                          to: "/stream",
+                          search: (prev) => ({
+                            ...prev,
+                            view: option.value === "all" ? undefined : option.value,
+                          }),
                         }),
-                      }),
                     )
                   }
                   className={itemClass}

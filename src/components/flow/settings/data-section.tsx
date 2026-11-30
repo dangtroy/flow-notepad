@@ -45,8 +45,8 @@ export function DataSection() {
     <div className="space-y-8">
       <div>
         <SettingsHint>
-          Finished thoughts stay in your stream, then disappear on their own. Unfinished thoughts are
-          never deleted.
+          Finished thoughts stay in your stream, then disappear on their own. Unfinished thoughts
+          are never deleted.
         </SettingsHint>
         <div className="mt-3">
           <SettingsChoices

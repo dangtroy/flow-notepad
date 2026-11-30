@@ -9,11 +9,7 @@ import { Composer } from "@/components/flow/composer";
 import { LinkCard } from "@/components/flow/link-card";
 import { MaskedText } from "@/components/flow/masked-text";
 import { NudgeList } from "@/components/flow/nudge-list";
-import {
-  getStreamPage,
-  getTasks,
-  setMessageCompletion,
-} from "@/lib/flow.functions";
+import { getStreamPage, getTasks, setMessageCompletion } from "@/lib/flow.functions";
 import type { FlowMessage } from "@/lib/flow.server";
 import type { FlowTask } from "@/lib/tasks.server";
 import { getUnreadLinks } from "@/lib/views.functions";
@@ -55,14 +51,21 @@ function timeLabel(iso: string) {
 /** Landing page: write first, then what needs you, then what you wrote lately. */
 function TodayPage() {
   const notepadId = useActiveNotepadId();
-  const { user } = Route.useRouteContext() as { user: { email?: string; user_metadata?: Record<string, unknown> } };
+  const { user } = Route.useRouteContext() as {
+    user: { email?: string; user_metadata?: Record<string, unknown> };
+  };
   const firstName =
-    String(user?.user_metadata?.["full_name"] ?? user?.user_metadata?.["name"] ?? "")
-      .split(" ")[0] || (user?.email ?? "").split("@")[0];
+    String(user?.user_metadata?.["full_name"] ?? user?.user_metadata?.["name"] ?? "").split(
+      " ",
+    )[0] || (user?.email ?? "").split("@")[0];
   const sendNote = useSendNote();
 
   const now = new Date();
-  const dateLine = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const dateLine = now.toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -78,7 +81,9 @@ function TodayPage() {
         <div>
           <Composer
             variant="inline"
-            onSend={(html, cleanup, tagIds, remindAt) => void sendNote(html, cleanup, { tagIds, remindAt })}
+            onSend={(html, cleanup, tagIds, remindAt) =>
+              void sendNote(html, cleanup, { tagIds, remindAt })
+            }
           />
         </div>
 
@@ -94,7 +99,17 @@ function TodayPage() {
   );
 }
 
-function Card({ title, count, children, action }: { title: string; count?: number; children: React.ReactNode; action?: React.ReactNode }) {
+function Card({
+  title,
+  count,
+  children,
+  action,
+}: {
+  title: string;
+  count?: number;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
   return (
     <div className="flex min-w-0 flex-col rounded-xl border border-border bg-surface p-3.5">
       <div className="mb-2 flex items-center gap-2">
@@ -124,12 +139,19 @@ function DueTodayCard({ notepadId }: { notepadId: string | null }) {
   });
   const cutoff = endOfToday();
   const due = (tasks.data?.tasks ?? [])
-    .filter((task) => !task.is_completed && task.due_at && new Date(task.due_at).getTime() <= cutoff)
+    .filter(
+      (task) => !task.is_completed && task.due_at && new Date(task.due_at).getTime() <= cutoff,
+    )
     .sort((a, b) => (a.due_at ?? "").localeCompare(b.due_at ?? ""));
 
   async function toggle(task: FlowTask) {
     queryClient.setQueryData<{ tasks: FlowTask[] }>(["tasks", notepadId ?? "none"], (current) =>
-      current ? { ...current, tasks: current.tasks.map((t) => (t.id === task.id ? { ...t, is_completed: true } : t)) } : current,
+      current
+        ? {
+            ...current,
+            tasks: current.tasks.map((t) => (t.id === task.id ? { ...t, is_completed: true } : t)),
+          }
+        : current,
     );
     try {
       await complete({ data: { id: task.id, completed: true } });
@@ -151,7 +173,19 @@ function DueTodayCard({ notepadId }: { notepadId: string | null }) {
   }
 
   return (
-    <Card title="Due today" count={due.length} action={<Link to="/stream" search={{ view: "tasks" }} className="font-mono text-micro text-ai-muted hover:text-foreground">all tasks</Link>}>
+    <Card
+      title="Due today"
+      count={due.length}
+      action={
+        <Link
+          to="/stream"
+          search={{ view: "tasks" }}
+          className="font-mono text-micro text-ai-muted hover:text-foreground"
+        >
+          all tasks
+        </Link>
+      }
+    >
       {tasks.isPending ? (
         <Empty>loading…</Empty>
       ) : due.length === 0 ? (
@@ -227,7 +261,8 @@ function RecentNotes({ notepadId }: { notepadId: string | null }) {
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const recent = useQuery({
     queryKey: ["today", "recent", notepadId ?? "none", tagFilter ?? "all"],
-    queryFn: () => fetchPage({ data: { notepadId, limit: 20, tagIds: tagFilter ? [tagFilter] : [] } }),
+    queryFn: () =>
+      fetchPage({ data: { notepadId, limit: 20, tagIds: tagFilter ? [tagFilter] : [] } }),
     enabled: Boolean(notepadId),
   });
   const messages = useMemo(
@@ -260,16 +295,29 @@ function RecentNotes({ notepadId }: { notepadId: string | null }) {
     <section aria-label="Recent" className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <h2 className="text-[13px] font-medium text-foreground">Recent</h2>
-        <Link to="/stream" className="ml-auto font-mono text-micro text-ai-muted hover:text-foreground">
+        <Link
+          to="/stream"
+          className="ml-auto font-mono text-micro text-ai-muted hover:text-foreground"
+        >
           open stream
         </Link>
       </div>
       {chips.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
-          <Chip active={!tagFilter} onClick={() => setTagFilter(null)}>all</Chip>
+          <Chip active={!tagFilter} onClick={() => setTagFilter(null)}>
+            all
+          </Chip>
           {chips.map((chip) => (
-            <Chip key={chip.id} active={tagFilter === chip.id} onClick={() => setTagFilter(tagFilter === chip.id ? null : chip.id)}>
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tagAccent(chip.color) }} />
+            <Chip
+              key={chip.id}
+              active={tagFilter === chip.id}
+              onClick={() => setTagFilter(tagFilter === chip.id ? null : chip.id)}
+            >
+              <span
+                aria-hidden
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: tagAccent(chip.color) }}
+              />
               {chip.name}
             </Chip>
           ))}
@@ -277,9 +325,13 @@ function RecentNotes({ notepadId }: { notepadId: string | null }) {
       )}
       <div className="flex flex-col divide-y divide-border/50 rounded-xl border border-border bg-surface/40">
         {recent.isPending ? (
-          <div className="px-3.5 py-3"><Empty>loading…</Empty></div>
+          <div className="px-3.5 py-3">
+            <Empty>loading…</Empty>
+          </div>
         ) : messages.length === 0 ? (
-          <div className="px-3.5 py-3"><Empty>nothing here yet</Empty></div>
+          <div className="px-3.5 py-3">
+            <Empty>nothing here yet</Empty>
+          </div>
         ) : (
           messages.slice(0, 12).map((message) => (
             <button
@@ -291,7 +343,12 @@ function RecentNotes({ notepadId }: { notepadId: string | null }) {
               <span className="w-14 shrink-0 font-mono text-micro tabular-nums text-ai-muted">
                 {timeLabel(message.created_at)}
               </span>
-              <span className={cn("min-w-0 flex-1 truncate text-[13.5px] text-foreground", message.is_completed && "text-muted-foreground line-through")}>
+              <span
+                className={cn(
+                  "min-w-0 flex-1 truncate text-[13.5px] text-foreground",
+                  message.is_completed && "text-muted-foreground line-through",
+                )}
+              >
                 <MaskedText text={message.content} />
               </span>
               <span className="flex shrink-0 items-center gap-1">
@@ -313,7 +370,15 @@ function RecentNotes({ notepadId }: { notepadId: string | null }) {
   );
 }
 
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -321,11 +386,12 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       aria-pressed={active}
       className={cn(
         "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 font-mono text-micro transition-colors sm:h-6",
-        active ? "border-primary/60 bg-accent-quiet text-foreground" : "border-border text-ai-muted hover:text-foreground",
+        active
+          ? "border-primary/60 bg-accent-quiet text-foreground"
+          : "border-border text-ai-muted hover:text-foreground",
       )}
     >
       {children}
     </button>
   );
 }
-

@@ -31,9 +31,7 @@ export function SettingsDialogProvider({ children }: { children: React.ReactNode
     [open, section, openSettings],
   );
 
-  return (
-    <SettingsDialogContext.Provider value={value}>{children}</SettingsDialogContext.Provider>
-  );
+  return <SettingsDialogContext.Provider value={value}>{children}</SettingsDialogContext.Provider>;
 }
 
 export function useSettingsDialog(): SettingsDialogValue {

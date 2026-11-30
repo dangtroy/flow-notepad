@@ -45,10 +45,16 @@ export async function loadMemoryContext(
       .select("id, name, color, is_client, group_id, message_tags(count)")
       .eq("user_id", userId)
       .eq("conversation_id", notepadId),
-    supabase.from("tag_groups").select("id, name").eq("user_id", userId).eq("conversation_id", notepadId),
+    supabase
+      .from("tag_groups")
+      .select("id, name")
+      .eq("user_id", userId)
+      .eq("conversation_id", notepadId),
     loose
       .from("client_profiles")
-      .select("tag_id, aliases, people, products, recurring_tasks, cadence_days, linger_days, notes")
+      .select(
+        "tag_id, aliases, people, products, recurring_tasks, cadence_days, linger_days, notes",
+      )
       .eq("user_id", userId),
     loose
       .from("glossary")
@@ -67,12 +73,17 @@ export async function loadMemoryContext(
       row,
     ]),
   );
-  const list = (value: unknown) => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : []);
+  const list = (value: unknown) =>
+    Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 
   const clients: MemoryClient[] = (tagsRes.data ?? [])
     .filter((tag) => {
-      const count = (tag.message_tags as unknown as Array<{ count: number }> | null)?.[0]?.count ?? 0;
-      return isClientTag({ is_client: tag.is_client, group_id: tag.group_id, message_count: count }, taskGroupIds);
+      const count =
+        (tag.message_tags as unknown as Array<{ count: number }> | null)?.[0]?.count ?? 0;
+      return isClientTag(
+        { is_client: tag.is_client, group_id: tag.group_id, message_count: count },
+        taskGroupIds,
+      );
     })
     .map((tag) => {
       const profile = profiles.get(tag.id) ?? {};
@@ -106,7 +117,22 @@ export async function loadMemoryContext(
 
 export type SimilarNote = { id: string; content: string; similarity: number; createdAt: string };
 
-const STOP = new Set(["the", "and", "for", "with", "that", "this", "need", "have", "from", "about", "they", "what", "will", "just"]);
+const STOP = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "that",
+  "this",
+  "need",
+  "have",
+  "from",
+  "about",
+  "they",
+  "what",
+  "will",
+  "just",
+]);
 
 /**
  * The past notes most like `text`. Uses stored embeddings (pgvector) when
@@ -129,9 +155,14 @@ export async function findSimilarNotes(
         match_count: k,
       });
       if (!error && Array.isArray(data) && data.length) {
-        return (data as Array<{ id: string; content: string; similarity: number; created_at: string }>).map(
-          (row) => ({ id: row.id, content: row.content, similarity: row.similarity, createdAt: row.created_at }),
-        );
+        return (
+          data as Array<{ id: string; content: string; similarity: number; created_at: string }>
+        ).map((row) => ({
+          id: row.id,
+          content: row.content,
+          similarity: row.similarity,
+          createdAt: row.created_at,
+        }));
       }
     }
   } catch {
@@ -152,5 +183,10 @@ export async function findSimilarNotes(
     .or(words.map((w) => `content.ilike.%${w.replace(/[%_,()]/g, "")}%`).join(","))
     .order("created_at", { ascending: false })
     .limit(k);
-  return (data ?? []).map((row) => ({ id: row.id, content: row.content, similarity: 0, createdAt: row.created_at }));
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    content: row.content,
+    similarity: 0,
+    createdAt: row.created_at,
+  }));
 }

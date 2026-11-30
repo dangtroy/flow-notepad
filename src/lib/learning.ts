@@ -48,7 +48,11 @@ export function glossaryFromEdits(edits: Array<{ ai: string; user: string }>): G
       const to = b[i]!;
       if (from === to || to.length < 2) continue;
       const distance = editDistance(from, to);
-      if (distance > Math.max(1, Math.floor(to.length / 4)) && from.toLowerCase() !== to.toLowerCase()) continue;
+      if (
+        distance > Math.max(1, Math.floor(to.length / 4)) &&
+        from.toLowerCase() !== to.toLowerCase()
+      )
+        continue;
       found.set(from.toLowerCase(), { term: from.toLowerCase(), expansion: to });
     }
   }
@@ -66,7 +70,10 @@ export function aliasCandidates(
   otherNotes: string[],
   minNotes = 2,
 ): string[] {
-  const nameWords = new Set(words(clientName).map((w) => w.toLowerCase()));
+  // Only the full name is excluded: a part of it ("corb" for CORB Lund) is
+  // exactly the shorthand worth learning.
+  const fullName = clientName.trim().toLowerCase();
+  const nameWords = new Set(words(clientName).length === 1 ? [fullName] : []);
   const inClient = new Map<string, number>();
   for (const note of clientNotes) {
     for (const word of new Set(words(note).map((w) => w.toLowerCase()))) {
@@ -88,7 +95,11 @@ export function aliasCandidates(
  * People who come up with a client: capitalised words (not at the start of a
  * sentence, not the client's own name) seen in at least two of its notes.
  */
-export function peopleCandidates(clientName: string, clientNotes: string[], minNotes = 2): string[] {
+export function peopleCandidates(
+  clientName: string,
+  clientNotes: string[],
+  minNotes = 2,
+): string[] {
   const exclude = new Set(words(clientName).map((w) => w.toLowerCase()));
   const counts = new Map<string, number>();
   for (const note of clientNotes) {
@@ -96,7 +107,11 @@ export function peopleCandidates(clientName: string, clientNotes: string[], minN
     for (const sentence of note.split(/[.!?\n]+/)) {
       const tokens = words(sentence.trim());
       tokens.slice(1).forEach((token) => {
-        if (/^\p{Lu}\p{Ll}{2,}$/u.test(token) && !exclude.has(token.toLowerCase()) && !STOP.has(token.toLowerCase())) {
+        if (
+          /^\p{Lu}\p{Ll}{2,}$/u.test(token) &&
+          !exclude.has(token.toLowerCase()) &&
+          !STOP.has(token.toLowerCase())
+        ) {
           seen.add(token);
         }
       });

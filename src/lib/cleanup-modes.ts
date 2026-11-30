@@ -15,20 +15,27 @@ export type CleanupMode = "raw" | "light" | "smart";
 export const CLEANUP_MODES: Array<{ value: CleanupMode; label: string; hint: string }> = [
   { value: "raw", label: "Raw", hint: "Save exactly what you typed" },
   { value: "light", label: "Light", hint: "Fix spelling, punctuation and capitals only" },
-  { value: "smart", label: "Smart", hint: "Split, make tasks, find dates and clients — preview before saving" },
+  {
+    value: "smart",
+    label: "Smart",
+    hint: "Split, make tasks, find dates and clients — preview before saving",
+  },
 ];
 
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/gi;
-// Numbers worth protecting: order numbers, amounts, codes, times. Single digits
-// that a spell fix might reasonably turn into words are ignored.
-const NUMBER_RE = /#?\$?\d[\d,.:/-]*\d|\$\d|\d{2,}/g;
+// Tokens worth protecting whole: order numbers (#GMR82998), amounts ($40.50),
+// codes (SUMMER25), times (3:30) and counts. A lone single digit is ignored,
+// since a spelling fix may reasonably write it as a word.
+const NUMBER_RE = /[#$€£]?[\p{L}]*\d[\p{L}\p{N}.,:/-]*/gu;
 
 function urls(text: string) {
   return (text.match(URL_RE) ?? []).map((u) => u.replace(/[.,;]+$/, ""));
 }
 
 function numbers(text: string) {
-  return (text.replace(URL_RE, " ").match(NUMBER_RE) ?? []).map((n) => n.replace(/[,]/g, ""));
+  return (text.replace(URL_RE, " ").match(NUMBER_RE) ?? [])
+    .map((n) => n.replace(/[.,:/-]+$/, "").replace(/,/g, ""))
+    .filter((n) => n.length >= 2 || /^[#$€£]/.test(n));
 }
 
 function multisetMissing(source: string[], target: string[]) {
@@ -191,7 +198,10 @@ export function liveClientHint(text: string, terms: HintTerm[]): string[] {
   for (const { term, label } of terms) {
     const cleaned = term.trim();
     if (cleaned.length < 2 || found.includes(label)) continue;
-    const pattern = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(cleaned)}([^\\p{L}\\p{N}]|$)`, "iu");
+    const pattern = new RegExp(
+      `(^|[^\\p{L}\\p{N}])${escapeRegExp(cleaned)}([^\\p{L}\\p{N}]|$)`,
+      "iu",
+    );
     if (pattern.test(text)) found.push(label);
   }
   return found.slice(0, 3);

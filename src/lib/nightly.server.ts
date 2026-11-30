@@ -24,7 +24,9 @@ export function addNightlyStep(step: (admin: Loose, userId: string) => Promise<n
  */
 export async function runNightly(admin: Loose): Promise<NightlyReport> {
   const { data } = await admin.from("user_preferences").select("user_id");
-  const userIds = [...new Set(((data ?? []) as Array<{ user_id: string }>).map((row) => row.user_id))];
+  const userIds = [
+    ...new Set(((data ?? []) as Array<{ user_id: string }>).map((row) => row.user_id)),
+  ];
   const report: NightlyReport = { users: userIds.length, corrections: 0, embedded: 0, nudges: 0 };
   for (const userId of userIds) {
     try {

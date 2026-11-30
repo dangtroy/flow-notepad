@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { maskPiiHtml, revealPiiClick } from "@/lib/privacy-html";
 import { ArrowLeftRight, Trash2 } from "lucide-react";
 
 import type { FlowMessage } from "@/lib/flow.server";
@@ -76,9 +77,7 @@ export function ReferenceList({
       {groups.map((group) => (
         <section key={group.key}>
           <div className="mb-1.5 flex items-center gap-3">
-            <h2 className="text-[11px] font-medium text-ai">
-              {group.label}
-            </h2>
+            <h2 className="text-[11px] font-medium text-ai">{group.label}</h2>
             <span className="font-mono text-micro tabular-nums text-ai-muted">
               {group.notes.length}
             </span>
@@ -128,10 +127,12 @@ function ReferenceRow({
   onMoveToStream: () => void;
   onDelete: () => void;
 }) {
-  const html = useMemo(
+  // The editor gets the real text; the display hides customer details.
+  const rawHtml = useMemo(
     () => sanitizeHtml(note.content_html ?? textToHtml(note.content)),
     [note.content_html, note.content],
   );
+  const html = useMemo(() => maskPiiHtml(rawHtml), [rawHtml]);
 
   function handleSurfaceClick(event: React.MouseEvent<HTMLElement>) {
     if (isEditing) return;
@@ -162,14 +163,18 @@ function ReferenceRow({
 
       <div className="min-w-0 flex-1">
         {isEditing ? (
-          <MessageEditor initialHtml={html} onCancel={onCancelEdit} onSave={onSaveEdit} />
+          <MessageEditor initialHtml={rawHtml} onCancel={onCancelEdit} onSave={onSaveEdit} />
         ) : (
           <>
             <div className="mb-1 flex flex-wrap items-center gap-2 font-mono text-micro tabular-nums tracking-[0.01em] text-ai-muted sm:hidden">
               <time dateTime={note.updated_at}>{timeAgo(note.updated_at)}</time>
             </div>
 
-            <div className="flow-prose min-w-0" dangerouslySetInnerHTML={{ __html: html }} />
+            <div
+              className="flow-prose min-w-0"
+              onClickCapture={revealPiiClick}
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
 
             {note.tags.length > 0 && (
               <div className="flow-tagwrap">
@@ -188,7 +193,6 @@ function ReferenceRow({
 
       {!isEditing && (
         <div className="flow-acts flow-acts-anchor flex w-full items-center gap-1 sm:absolute sm:right-1 sm:w-auto sm:gap-2">
-
           <button
             type="button"
             onClick={(event) => {

@@ -91,9 +91,8 @@ export function parseReminder(text: string, now = new Date()): ParsedReminder | 
   if (!source) return null;
 
   // "in 20 minutes" / "in 2 hours" / "in 3 days"
-  const relative = /\bin\s+(a|an|\d{1,3})\s*(min|mins|minutes?|hours?|hrs?|hr|days?|weeks?)\b/i.exec(
-    source,
-  );
+  const relative =
+    /\bin\s+(a|an|\d{1,3})\s*(min|mins|minutes?|hours?|hrs?|hr|days?|weeks?)\b/i.exec(source);
   if (relative) {
     const rawCount = (relative[1] ?? "1").toLowerCase();
     const count = rawCount === "a" || rawCount === "an" ? 1 : Number(rawCount);
@@ -116,14 +115,11 @@ export function parseReminder(text: string, now = new Date()): ParsedReminder | 
   }
 
   // "next monday" / "friday" / "on thursday", optionally with a time.
-  const weekday = new RegExp(
-    `\\b(next\\s+|this\\s+|on\\s+)?(${WEEKDAYS.join("|")})\\b`,
-    "i",
-  ).exec(source);
+  const weekday = new RegExp(`\\b(next\\s+|this\\s+|on\\s+)?(${WEEKDAYS.join("|")})\\b`, "i").exec(
+    source,
+  );
   if (weekday) {
-    const target = WEEKDAYS.indexOf(
-      (weekday[2] ?? "").toLowerCase() as (typeof WEEKDAYS)[number],
-    );
+    const target = WEEKDAYS.indexOf((weekday[2] ?? "").toLowerCase() as (typeof WEEKDAYS)[number]);
     if (target >= 0) {
       const date = new Date(now);
       let delta = (target - date.getDay() + 7) % 7;

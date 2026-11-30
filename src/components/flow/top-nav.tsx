@@ -70,7 +70,11 @@ export function TopNav({
           </button>
         )}
         {/* On Stream the sidebar already carries the logo. */}
-        <Link to="/" aria-label="Today" className={cn("hidden shrink-0 sm:block", onStream && "md:hidden")}>
+        <Link
+          to="/"
+          aria-label="Today"
+          className={cn("hidden shrink-0 sm:block", onStream && "md:hidden")}
+        >
           <FlowLogo className="h-5" />
         </Link>
         {!onStream && (
@@ -80,7 +84,10 @@ export function TopNav({
         )}
       </div>
 
-      <nav aria-label="Views" className="flex shrink-0 items-center rounded-lg border border-border bg-surface/60 p-0.5">
+      <nav
+        aria-label="Views"
+        className="flex shrink-0 items-center rounded-lg border border-border bg-surface/60 p-0.5"
+      >
         {VIEWS.map((view) => {
           const active = view.to === "/" ? pathname === "/" : pathname.startsWith(view.to);
           return (
@@ -90,7 +97,9 @@ export function TopNav({
               aria-current={active ? "page" : undefined}
               className={cn(
                 "inline-flex h-10 items-center rounded-md px-3.5 text-[13px] transition-colors duration-150 sm:h-8",
-                active ? "bg-elevated text-foreground" : "text-muted-foreground hover:text-foreground",
+                active
+                  ? "bg-elevated text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {view.label}

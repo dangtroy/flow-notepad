@@ -38,12 +38,7 @@ export type FlowMessage = {
   suggestedTagIds: string[];
 };
 
-
-
-
 export { normalizeTag } from "./tag-normalize";
-
-
 
 export async function ensurePreferences(supabase: Client, userId: string) {
   const existing = await supabase
@@ -64,7 +59,6 @@ export async function ensurePreferences(supabase: Client, userId: string) {
 
 export const MESSAGE_SELECT =
   "id, type, content, content_html, is_completed, completed_at, ai_status, created_at, updated_at, edited_at, parent_message_id, ai_cleaned, original_content, original_content_html, is_pinned, pinned_at, remind_at, reminder_dismissed_at, message_tags(tag_id, confidence, status, tags(id, name, color))";
-
 
 type MessageRow = {
   id: string;
@@ -122,11 +116,8 @@ export function mapMessage(row: MessageRow): FlowMessage {
     suggestedTagIds: links
       .filter((link) => link.tags && link.status === "suggested")
       .map((link) => link.tags!.id),
-
   };
 }
-
-
 
 export type StreamPage = {
   /** Ascending (oldest first) so the page can be appended above what's shown. */
@@ -285,7 +276,6 @@ export async function loadWeekStats(
   return { captured: captured.count ?? 0, completed: completed.count ?? 0 };
 }
 
-
 export type FlowTagDetail = {
   id: string;
   name: string;
@@ -313,7 +303,6 @@ export type FlowTagDetail = {
   positive_examples: string[];
   negative_examples: string[];
 };
-
 
 /** Groups are the user's own organizing layer over AI-applied tags. */
 export type FlowTagGroup = {
@@ -385,9 +374,7 @@ export async function loadTags(
     positive_examples: asExamples((tag as { positive_examples?: unknown }).positive_examples),
     negative_examples: asExamples((tag as { negative_examples?: unknown }).negative_examples),
   }));
-
 }
-
 
 export async function loadTagGroups(
   supabase: Client,
@@ -423,8 +410,6 @@ export async function loadTagGroups(
   }));
 }
 
-
-
 export async function loadMessage(
   supabase: Client,
   userId: string,
@@ -440,10 +425,8 @@ export async function loadMessage(
   return data ? mapMessage(data as unknown as MessageRow) : null;
 }
 
-
 /* Organizing lives in organize.server.ts: deterministic rules first, then a
    small, tightly scoped AI classification step. */
-
 
 /**
  * Permanently removes completed messages whose retention window has passed and

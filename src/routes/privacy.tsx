@@ -22,28 +22,28 @@ function PrivacyPage() {
 
       <Section title="What Flow stores">
         <p>
-          When you sign in, Flow stores your email address and, if you use Google sign-in, the
-          basic profile Google shares (your name and email). Flow also stores what you write:
-          notes, notepads, tags, reminders and settings. Nothing else is collected. Flow has no
-          ads and no analytics or tracking scripts.
+          When you sign in, Flow stores your email address and, if you use Google sign-in, the basic
+          profile Google shares (your name and email). Flow also stores what you write: notes,
+          notepads, tags, reminders and settings. Nothing else is collected. Flow has no ads and no
+          analytics or tracking scripts.
         </p>
       </Section>
 
       <Section title="Where it is kept">
         <p>
-          Your account and notes are stored in a Supabase database hosted in the United States.
-          The app itself runs on Cloudflare, which processes each request to deliver the site.
-          Each account can only read its own notes.
+          Your account and notes are stored in a Supabase database hosted in the United States. The
+          app itself runs on Cloudflare, which processes each request to deliver the site. Each
+          account can only read its own notes.
         </p>
       </Section>
 
       <Section title="AI organizing">
         <p>
           To suggest tags and spot tasks, the text of a new or edited note is sent to Google's
-          Gemini API, along with the names and descriptions of your tags. The &ldquo;clean
-          up&rdquo; feature sends the note you choose to clean. Google processes this text under
-          its Gemini API terms, which may allow it to use requests made on its free tier to
-          improve its products.
+          Gemini API, along with the names and descriptions of your tags. The &ldquo;clean up&rdquo;
+          feature sends the note you choose to clean. Google processes this text under its Gemini
+          API terms, which may allow it to use requests made on its free tier to improve its
+          products.
         </p>
       </Section>
 
@@ -56,8 +56,8 @@ function PrivacyPage() {
 
       <Section title="Deleting your data">
         <p>
-          You can delete individual notes at any time. To delete your whole account and
-          everything in it, contact the person who invited you to Flow and it will be removed.
+          You can delete individual notes at any time. To delete your whole account and everything
+          in it, contact the person who invited you to Flow and it will be removed.
         </p>
       </Section>
     </main>

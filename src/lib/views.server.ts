@@ -55,7 +55,10 @@ export async function loadClientsOutline(
   const taskTags = new Set(taskTagIds);
   const clients = (tagsRes.data ?? []).filter((tag) => {
     const count = (tag.message_tags as unknown as Array<{ count: number }> | null)?.[0]?.count ?? 0;
-    return isClientTag({ is_client: tag.is_client, group_id: tag.group_id, message_count: count }, taskGroupIds);
+    return isClientTag(
+      { is_client: tag.is_client, group_id: tag.group_id, message_count: count },
+      taskGroupIds,
+    );
   });
   if (!clients.length) return [];
 
@@ -66,7 +69,9 @@ export async function loadClientsOutline(
     .eq("user_id", userId)
     .in("tag_id", clientIds);
   const lingerByTag = new Map<string, number>();
-  for (const row of ((profiles as { data: Array<{ tag_id: string; linger_days: number | null }> | null }).data ?? [])) {
+  for (const row of (
+    profiles as { data: Array<{ tag_id: string; linger_days: number | null }> | null }
+  ).data ?? []) {
     if (row.linger_days) lingerByTag.set(row.tag_id, row.linger_days);
   }
 
@@ -85,12 +90,17 @@ export async function loadClientsOutline(
   if (messages.error) throw messages.error;
 
   const sections = new Map<string, OutlineSection>(
-    clients.map((tag) => [tag.id, { tag: { id: tag.id, name: tag.name, color: tag.color }, open: [], done: [] }]),
+    clients.map((tag) => [
+      tag.id,
+      { tag: { id: tag.id, name: tag.name, color: tag.color }, open: [], done: [] },
+    ]),
   );
 
   const now = Date.now();
   for (const row of messages.data ?? []) {
-    const allTagIds = ((row as unknown as { all_tags: Array<{ tag_id: string }> }).all_tags ?? []).map((t) => t.tag_id);
+    const allTagIds = (
+      (row as unknown as { all_tags: Array<{ tag_id: string }> }).all_tags ?? []
+    ).map((t) => t.tag_id);
     const isTask = allTagIds.some((id) => taskTags.has(id));
     for (const tagId of allTagIds) {
       const section = sections.get(tagId);

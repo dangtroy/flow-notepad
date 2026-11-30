@@ -56,9 +56,7 @@ export function SuggestionsBell() {
     setBusy(true);
     try {
       const { applied } = await apply({ data: { id: suggestion.id, learnMode, notepadId } });
-      toast.success(
-        `${suggestion.name} applied to ${applied} ${applied === 1 ? "note" : "notes"}`,
-      );
+      toast.success(`${suggestion.name} applied to ${applied} ${applied === 1 ? "note" : "notes"}`);
       refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not apply that suggestion");
@@ -82,7 +80,9 @@ export function SuggestionsBell() {
     try {
       const { resolved } = await resolveAll({ data: { notepadId, action, learnMode: "suggest" } });
       toast.success(
-        action === "apply" ? `Applied ${resolved} suggestions` : `Dismissed ${resolved} suggestions`,
+        action === "apply"
+          ? `Applied ${resolved} suggestions`
+          : `Dismissed ${resolved} suggestions`,
       );
       refresh();
     } finally {

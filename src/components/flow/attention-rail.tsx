@@ -24,9 +24,7 @@ function Badge({ value }: { value: number }) {
 function SectionLabel({ children, count }: { children: React.ReactNode; count?: number }) {
   return (
     <div className="mb-2 flex items-center gap-2">
-      <span className="text-[11px] font-medium text-muted-foreground/60">
-        {children}
-      </span>
+      <span className="text-[11px] font-medium text-muted-foreground/60">{children}</span>
       {count !== undefined && <Badge value={count} />}
     </div>
   );
@@ -237,9 +235,7 @@ export function AttentionRail({
                       aria-hidden
                       className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/40"
                     />
-                    <span className="text-[11px] font-medium text-ai">
-                      Pinned
-                    </span>
+                    <span className="text-[11px] font-medium text-ai">Pinned</span>
                     <button
                       type="button"
                       onClick={() => onUnpin(message)}

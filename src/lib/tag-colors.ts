@@ -4,14 +4,7 @@
  * The palette is deliberately muted — accents, not badges.
  */
 export type TagColorKey =
-  | "slate"
-  | "orange"
-  | "blue"
-  | "green"
-  | "purple"
-  | "rose"
-  | "amber"
-  | "teal";
+  "slate" | "orange" | "blue" | "green" | "purple" | "rose" | "amber" | "teal";
 
 /**
  * Each accent is theme-aware via light-dark(): a colour bright enough to read

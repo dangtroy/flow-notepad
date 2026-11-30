@@ -40,7 +40,6 @@ import {
   type TagToken,
 } from "./rich-editor";
 
-
 export type CleanupMeta = { originalHtml: string; cleanedHtml: string } | null;
 
 type SmartPreviewNote = SmartNote & { tagIds: string[] };
@@ -87,8 +86,6 @@ export function Composer({
   /** Plain text of what's being written — the reminder reader works on this. */
   const [text, setText] = useState("");
   const [reminderOff, setReminderOff] = useState(false);
-
-
 
   const queryClient = useQueryClient();
   const clean = useServerFn(cleanUpNote);
@@ -259,7 +256,6 @@ export function Composer({
     setReminderOff(false);
   }, [parsedReminder?.at?.getTime()]);
 
-
   const allTags = tags.data ?? [];
   const query = token?.query ?? "";
   const suggestions = useMemo(() => {
@@ -273,8 +269,7 @@ export function Composer({
   const exactMatch = allTags.some((tag) => normalizeTag(tag.name) === normalizeTag(query));
   const canCreate = query.trim().length > 0 && !exactMatch;
   const optionCount = suggestions.length + (canCreate ? 1 : 0);
-  const menuOpen =
-    Boolean(token) && dismissed !== `${token?.from}:${query}` && optionCount > 0;
+  const menuOpen = Boolean(token) && dismissed !== `${token?.from}:${query}` && optionCount > 0;
 
   useEffect(() => {
     setActiveIndex(0);
@@ -400,7 +395,6 @@ export function Composer({
     reset();
   }
 
-
   /** Send, according to the Raw · Light · Smart switch. */
   async function submit() {
     if (!editor || editor.isEmpty || cleaning) return;
@@ -464,7 +458,11 @@ export function Composer({
           taskTagId: note.isTask ? taskTagId : null,
           dueAt: note.isTask ? note.dueAt : null,
           remindAt:
-            !note.isTask && note.dueAt && !note.dueIsFuzzy ? note.dueAt : index === 0 ? reminder : null,
+            !note.isTask && note.dueAt && !note.dueIsFuzzy
+              ? note.dueAt
+              : index === 0
+                ? reminder
+                : null,
         },
       );
       if (result) saved += 1;
@@ -484,9 +482,7 @@ export function Composer({
         {replyingTo && (
           <div className="mb-2 flex items-center gap-2 text-[12px] text-muted-foreground">
             <span className="h-3.5 w-px shrink-0 bg-border-strong" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">
-              Replying to: “{replyingTo.preview}”
-            </span>
+            <span className="min-w-0 flex-1 truncate">Replying to: “{replyingTo.preview}”</span>
             <button
               type="button"
               onClick={onCancelReply}
@@ -518,9 +514,7 @@ export function Composer({
                   <button
                     type="button"
                     aria-label={`Remove ${tag.name}`}
-                    onClick={() =>
-                      setPendingTagIds((ids) => ids.filter((id) => id !== tagId))
-                    }
+                    onClick={() => setPendingTagIds((ids) => ids.filter((id) => id !== tagId))}
                     className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm text-muted-foreground/50 transition-colors hover:text-foreground"
                   >
                     <X className="h-2.5 w-2.5 [stroke-width:1.6]" />
@@ -535,8 +529,7 @@ export function Composer({
           <div className="mb-2 flex items-center gap-2 text-[11.5px] text-muted-foreground">
             <AlarmGlyph />
             <span className="min-w-0 truncate">
-              Remind me{" "}
-              <span className="text-foreground">{reminderChipLabel(reminderAt)}</span>
+              Remind me <span className="text-foreground">{reminderChipLabel(reminderAt)}</span>
               {parsedReminder?.phrase && (
                 <span className="text-muted-foreground/60"> · “{parsedReminder.phrase}”</span>
               )}
@@ -638,9 +631,6 @@ export function Composer({
             </div>
           )}
 
-
-
-
           <div
             className={cn(
               "grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out",
@@ -657,13 +647,16 @@ export function Composer({
           {smartPreview && (
             <div className="border-b border-border px-4 py-3" aria-live="polite">
               <p className="mb-2 font-mono text-micro text-ai-muted">
-                smart · {smartPreview.notes.length} {smartPreview.notes.length === 1 ? "note" : "notes"} · enter
-                saves · esc keeps it as typed
+                smart · {smartPreview.notes.length}{" "}
+                {smartPreview.notes.length === 1 ? "note" : "notes"} · enter saves · esc keeps it as
+                typed
               </p>
               <ul className="flex flex-col gap-2.5">
                 {smartPreview.notes.map((note, index) => (
                   <li key={index} className="flex flex-col gap-0.5">
-                    <p className="whitespace-pre-wrap text-[14px] leading-snug text-foreground">{note.text}</p>
+                    <p className="whitespace-pre-wrap text-[14px] leading-snug text-foreground">
+                      {note.text}
+                    </p>
                     <p className="font-mono text-micro text-primary">{smartAnnotation(note)}</p>
                   </li>
                 ))}
@@ -724,11 +717,13 @@ export function Composer({
                 <ImagePlus className="h-3.5 w-3.5" />
               </button>
               {hint.length > 0 && !smartPreview && (
-                <span className="ml-1.5 truncate font-mono text-micro text-ai-muted" aria-live="polite">
+                <span
+                  className="ml-1.5 truncate font-mono text-micro text-ai-muted"
+                  aria-live="polite"
+                >
                   → {hint.join(" · ")}
                 </span>
               )}
-
             </div>
 
             <div className="flex shrink-0 items-center gap-2.5">

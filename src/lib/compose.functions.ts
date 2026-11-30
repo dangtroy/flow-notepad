@@ -14,7 +14,9 @@ export const smartCleanupNote = createServerFn({ method: "POST" })
     if (!html || isEmptyDocument(html)) throw new Error("Nothing to clean up");
     let timeZone = "UTC";
     try {
-      timeZone = new Intl.DateTimeFormat("en-US", { timeZone: input?.timeZone || "UTC" }).resolvedOptions().timeZone;
+      timeZone = new Intl.DateTimeFormat("en-US", {
+        timeZone: input?.timeZone || "UTC",
+      }).resolvedOptions().timeZone;
     } catch {
       // Unknown zone name: stay on UTC.
     }
@@ -29,7 +31,9 @@ export const smartCleanupNote = createServerFn({ method: "POST" })
 /** Words that point at a client, for the composer's live "lands on" hint. */
 export const getHintTerms = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input?: { notepadId?: string | null }) => ({ notepadId: input?.notepadId ?? null }))
+  .inputValidator((input?: { notepadId?: string | null }) => ({
+    notepadId: input?.notepadId ?? null,
+  }))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const notepadId = await resolveNotepad(supabase, userId, data.notepadId);

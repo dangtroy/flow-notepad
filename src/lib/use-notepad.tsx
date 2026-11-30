@@ -113,10 +113,13 @@ export function NotepadProvider({ children }: { children: React.ReactNode }) {
   const reorder = useCallback(
     async (ids: string[]) => {
       const result = await persistOrder({ data: { ids } });
-      queryClient.setQueryData(NOTEPADS_KEY, (current: { activeId?: string | null } | undefined) => ({
-        notepads: result.notepads,
-        activeId: current?.activeId ?? null,
-      }));
+      queryClient.setQueryData(
+        NOTEPADS_KEY,
+        (current: { activeId?: string | null } | undefined) => ({
+          notepads: result.notepads,
+          activeId: current?.activeId ?? null,
+        }),
+      );
     },
     [persistOrder, queryClient],
   );

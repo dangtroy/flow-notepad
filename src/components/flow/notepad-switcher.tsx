@@ -66,7 +66,9 @@ export function NotepadSwitcher({ onNavigate }: { onNavigate?: (() => void) | un
           className="h-1.5 w-1.5 shrink-0 rounded-full"
           style={{ backgroundColor: tagAccent(active?.accent ?? "slate") }}
         />
-        <span className="min-w-0 flex-1 truncate text-left text-foreground">{active?.name ?? "Flow"}</span>
+        <span className="min-w-0 flex-1 truncate text-left text-foreground">
+          {active?.name ?? "Flow"}
+        </span>
         <ChevronDown className="h-3 w-3 shrink-0 opacity-60" />
       </button>
 

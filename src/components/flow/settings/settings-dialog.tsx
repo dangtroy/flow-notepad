@@ -31,9 +31,7 @@ export function SettingsDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent
-        className="flex h-[min(88dvh,44rem)] w-[calc(100vw-1.5rem)] max-w-3xl flex-col gap-0 overflow-hidden border-border bg-background p-0 sm:flex-row"
-      >
+      <DialogContent className="flex h-[min(88dvh,44rem)] w-[calc(100vw-1.5rem)] max-w-3xl flex-col gap-0 overflow-hidden border-border bg-background p-0 sm:flex-row">
         <DialogTitle className="sr-only">Settings</DialogTitle>
 
         {/* Section rail: a column on desktop, a scrolling row on phones. */}

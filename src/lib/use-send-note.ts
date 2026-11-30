@@ -38,7 +38,15 @@ export function useSendNote() {
   const organize = useServerFn(organizeMessageFn);
 
   const refresh = useCallback(() => {
-    for (const key of [["stream"], ["tasks"], ["reminders"], ["reminders-all"], ["view-counts"], ["today"], ["clients"]]) {
+    for (const key of [
+      ["stream"],
+      ["tasks"],
+      ["reminders"],
+      ["reminders-all"],
+      ["view-counts"],
+      ["today"],
+      ["clients"],
+    ]) {
       void queryClient.invalidateQueries({ queryKey: key });
     }
     void queryClient.invalidateQueries({ queryKey: tagsKey(notepadId) });

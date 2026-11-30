@@ -98,10 +98,16 @@ export async function smartCleanup(
   return {
     notes: notes.map((note) => {
       const tagIds = [
-        ...new Set(note.clients.map((name) => byName.get(normalizeTag(name))).filter(Boolean) as string[]),
+        ...new Set(
+          note.clients.map((name) => byName.get(normalizeTag(name))).filter(Boolean) as string[],
+        ),
       ];
       const nameById = new Map(memory.clients.map((c) => [c.tagId, c.name]));
-      return { ...note, clients: tagIds.map((id) => nameById.get(id) ?? "").filter(Boolean), tagIds };
+      return {
+        ...note,
+        clients: tagIds.map((id) => nameById.get(id) ?? "").filter(Boolean),
+        tagIds,
+      };
     }),
   };
 }

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { MaskedText } from "./masked-text";
 import { Check, X } from "lucide-react";
 
 import type { FlowMessage } from "@/lib/flow.server";
@@ -38,7 +39,11 @@ function bucketFor(iso: string): (typeof BUCKETS)[number] {
 
 function whenLabel(iso: string) {
   const date = new Date(iso);
-  const day = date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const day = date.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
   const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   return `${day}, ${time}`;
 }
@@ -126,7 +131,7 @@ export function ReminderList({
                       message.is_completed && "line-through decoration-muted-foreground/50",
                     )}
                   >
-                    {message.content || "Empty note"}
+                    {message.content ? <MaskedText text={message.content} /> : "Empty note"}
                   </p>
                   <span
                     className={cn(

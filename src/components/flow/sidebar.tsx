@@ -57,14 +57,19 @@ import type { FlowTagDetail, FlowTagGroup } from "@/lib/flow.server";
 import { tagsKey, tagGroupsKey, useTagGroups, useTags } from "@/lib/use-tags";
 import { tagAccent } from "@/lib/tag-colors";
 import { tagIdsFrom, tagsParam, toggleTagId } from "@/lib/tag-filter";
-import { TAG_SORTS, buildTagSections, moveTagWithin, sortTags, type TagSection } from "@/lib/tag-organization";
+import {
+  TAG_SORTS,
+  buildTagSections,
+  moveTagWithin,
+  sortTags,
+  type TagSection,
+} from "@/lib/tag-organization";
 import { useAppearance } from "@/lib/use-appearance";
 import { useActiveNotepadId } from "@/lib/use-notepad";
 import { useSettingsDialog } from "@/lib/use-settings-dialog";
 import type { StreamView } from "./stream-top-bar";
 import { NotepadSwitcher } from "./notepad-switcher";
 import { SuggestionsBell } from "./suggestions-bell";
-
 
 import { cn } from "@/lib/utils";
 
@@ -195,7 +200,9 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       void queryClient.invalidateQueries({ queryKey: ["stream"] });
       void queryClient.invalidateQueries({ queryKey: tagsKey(notepadId) });
       toast.success(
-        deleted > 0 ? `Cleared ${deleted} done ${deleted === 1 ? "note" : "notes"}` : "Nothing marked done",
+        deleted > 0
+          ? `Cleared ${deleted} done ${deleted === 1 ? "note" : "notes"}`
+          : "Nothing marked done",
       );
     } catch {
       toast.error("Could not clear done notes");
@@ -209,7 +216,9 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const visible = list.filter((tag) => tag.message_count > 0);
   // Tasks live in their own top tab, so their group is not repeated here.
   const taskGroupIds = new Set(
-    (groups.data ?? []).filter((group) => group.name.trim().toLowerCase() === "tasks").map((g) => g.id),
+    (groups.data ?? [])
+      .filter((group) => group.name.trim().toLowerCase() === "tasks")
+      .map((g) => g.id),
   );
   const sections = buildTagSections(
     visible.filter((tag) => !tag.group_id || !taskGroupIds.has(tag.group_id)),
@@ -246,10 +255,15 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 
   async function togglePin(tag: FlowTagDetail) {
     queryClient.setQueryData<FlowTagDetail[]>(tagsKey(notepadId), (current) =>
-      (current ?? []).map((row) => (row.id === tag.id ? { ...row, is_pinned: !row.is_pinned } : row)),
+      (current ?? []).map((row) =>
+        row.id === tag.id ? { ...row, is_pinned: !row.is_pinned } : row,
+      ),
     );
     try {
-      queryClient.setQueryData(tagsKey(notepadId), await persistTag({ data: { id: tag.id, isPinned: !tag.is_pinned, notepadId } }));
+      queryClient.setQueryData(
+        tagsKey(notepadId),
+        await persistTag({ data: { id: tag.id, isPinned: !tag.is_pinned, notepadId } }),
+      );
     } catch {
       toast.error("Could not update that tag");
       void queryClient.invalidateQueries({ queryKey: tagsKey(notepadId) });
@@ -271,7 +285,6 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       void queryClient.invalidateQueries({ queryKey: tagGroupsKey(notepadId) });
     }
   }
-
 
   /** Manual sorting: a drag sets both the order and the group it landed in. */
   async function handleDrop(section: TagSection, beforeId: string | null) {
@@ -301,7 +314,10 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       toast("Switched to manual sort order");
     }
     try {
-      queryClient.setQueryData(tagsKey(notepadId), await persistOrder({ data: { items, notepadId } }));
+      queryClient.setQueryData(
+        tagsKey(notepadId),
+        await persistOrder({ data: { items, notepadId } }),
+      );
     } catch {
       toast.error("Could not move that tag");
       void queryClient.invalidateQueries({ queryKey: tagsKey(notepadId) });
@@ -330,7 +346,9 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         }}
         className={cn(
           "group/tag relative",
-          dropTarget === tag.id && dragTagId && "before:absolute before:-top-px before:left-2 before:right-2 before:h-px before:bg-primary",
+          dropTarget === tag.id &&
+            dragTagId &&
+            "before:absolute before:-top-px before:left-2 before:right-2 before:h-px before:bg-primary",
         )}
       >
         <button
@@ -580,7 +598,11 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
             <DropdownMenuItem
               onSelect={() => update({ theme: themeMode === "dark" ? "light" : "dark" })}
             >
-              {themeMode === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              {themeMode === "dark" ? (
+                <Sun className="h-3.5 w-3.5" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" />
+              )}
               {themeMode === "dark" ? "Light mode" : "Dark mode"}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setConfirmClear(true)}>

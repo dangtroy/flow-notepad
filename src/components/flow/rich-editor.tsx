@@ -76,30 +76,36 @@ export function pickImages(editor: Editor) {
  * range is first turned into its own block, then the format is applied.
  */
 function perLine(editor: Editor, apply: (chain: ChainedCommands) => ChainedCommands) {
-  const chain = editor.chain().focus().command(({ tr, state, dispatch }) => {
-    const { $from, $to } = state.selection;
-    const start = $from.depth > 0 ? $from.start($from.depth) : 0;
-    const end = $to.depth > 0 ? $to.end($to.depth) : state.doc.content.size;
+  const chain = editor
+    .chain()
+    .focus()
+    .command(({ tr, state, dispatch }) => {
+      const { $from, $to } = state.selection;
+      const start = $from.depth > 0 ? $from.start($from.depth) : 0;
+      const end = $to.depth > 0 ? $to.end($to.depth) : state.doc.content.size;
 
-    const breaks: number[] = [];
-    state.doc.nodesBetween(start, end, (node, pos) => {
-      if (node.type.name === "hardBreak") breaks.push(pos);
+      const breaks: number[] = [];
+      state.doc.nodesBetween(start, end, (node, pos) => {
+        if (node.type.name === "hardBreak") breaks.push(pos);
+      });
+      if (!breaks.length || !dispatch) return true;
+
+      for (const pos of [...breaks].reverse()) {
+        const mapped = tr.mapping.map(pos);
+        tr.delete(mapped, mapped + 1);
+        tr.split(mapped);
+      }
+      tr.setSelection(
+        TextSelection.create(
+          tr.doc,
+          tr.mapping.map(start),
+          Math.min(tr.mapping.map(end), tr.doc.content.size - 1),
+        ),
+      );
+      return true;
     });
-    if (!breaks.length || !dispatch) return true;
-
-    for (const pos of [...breaks].reverse()) {
-      const mapped = tr.mapping.map(pos);
-      tr.delete(mapped, mapped + 1);
-      tr.split(mapped);
-    }
-    tr.setSelection(
-      TextSelection.create(tr.doc, tr.mapping.map(start), Math.min(tr.mapping.map(end), tr.doc.content.size - 1)),
-    );
-    return true;
-  });
   apply(chain).run();
 }
-
 
 type ToolbarAction = {
   key: string;
@@ -227,7 +233,6 @@ const ACTIONS: ToolbarAction[] = [
   },
 ];
 
-
 export function FlowToolbar({
   editor,
   className,
@@ -292,7 +297,6 @@ export function FlowToolbar({
 function isTouchDevice() {
   return typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
 }
-
 
 export type UseFlowEditorOptions = {
   initialHtml?: string;
@@ -402,7 +406,6 @@ export function useFlowEditor({
   return editor;
 }
 
-
 export function FlowEditorSurface({
   editor,
   placeholder,
@@ -447,9 +450,5 @@ export function readTagToken(editor: Editor): TagToken | null {
 
 /** Removes the typed `#token` so it never lands in the saved note body. */
 export function stripTagToken(editor: Editor, token: TagToken) {
-  editor
-    .chain()
-    .focus()
-    .insertContentAt({ from: token.from, to: token.to }, "")
-    .run();
+  editor.chain().focus().insertContentAt({ from: token.from, to: token.to }, "").run();
 }

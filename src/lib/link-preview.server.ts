@@ -23,7 +23,11 @@ const OEMBED: Array<{ match: RegExp; endpoint: string; siteName: string }> = [
     endpoint: "https://www.youtube.com/oembed?format=json&url=",
     siteName: "YouTube",
   },
-  { match: /^(www\.)?vimeo\.com$/i, endpoint: "https://vimeo.com/api/oembed.json?url=", siteName: "Vimeo" },
+  {
+    match: /^(www\.)?vimeo\.com$/i,
+    endpoint: "https://vimeo.com/api/oembed.json?url=",
+    siteName: "Vimeo",
+  },
 ];
 
 async function fetchOEmbed(url: URL): Promise<LinkPreview | null> {
@@ -68,8 +72,14 @@ function metaContent(html: string, keys: string[]): string | null {
   for (const key of keys) {
     const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const patterns = [
-      new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]*content=["']([^"']*)["']`, "i"),
-      new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${escaped}["']`, "i"),
+      new RegExp(
+        `<meta[^>]+(?:property|name)=["']${escaped}["'][^>]*content=["']([^"']*)["']`,
+        "i",
+      ),
+      new RegExp(
+        `<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${escaped}["']`,
+        "i",
+      ),
     ];
     for (const pattern of patterns) {
       const match = html.match(pattern);

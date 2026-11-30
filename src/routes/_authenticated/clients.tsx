@@ -40,7 +40,10 @@ function ClientsPage() {
         <div className="flex min-w-0 max-w-[760px] flex-1 flex-col gap-8">
           {/* Phones: the jump list scrolls sideways above the outline. */}
           {sections.length > 0 && (
-            <nav aria-label="Jump to client" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 lg:hidden">
+            <nav
+              aria-label="Jump to client"
+              className="-mx-4 flex gap-1.5 overflow-x-auto px-4 lg:hidden"
+            >
               {sections.map((section) => (
                 <a
                   key={section.tag.id}
@@ -78,7 +81,9 @@ function ClientsPage() {
                 >
                   <Dot color={section.tag.color} />
                   <span className="min-w-0 flex-1 truncate">{section.tag.name}</span>
-                  <span className="font-mono text-micro tabular-nums text-ai-muted">{section.open.length}</span>
+                  <span className="font-mono text-micro tabular-nums text-ai-muted">
+                    {section.open.length}
+                  </span>
                 </a>
               ))}
             </nav>
@@ -91,7 +96,11 @@ function ClientsPage() {
 
 function Dot({ color }: { color: string | null }) {
   return (
-    <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: tagAccent(color) }} />
+    <span
+      aria-hidden
+      className="h-2 w-2 shrink-0 rounded-full"
+      style={{ backgroundColor: tagAccent(color) }}
+    />
   );
 }
 
@@ -101,7 +110,9 @@ function ClientSection({ section }: { section: OutlineSection }) {
     <section id={anchorId(section.tag.id)} className="scroll-mt-6">
       <div className="mb-2 flex items-baseline gap-2.5 border-b border-border/70 pb-1.5">
         <Dot color={section.tag.color} />
-        <h2 className="text-[17px] font-semibold tracking-tight text-foreground">{section.tag.name}</h2>
+        <h2 className="text-[17px] font-semibold tracking-tight text-foreground">
+          {section.tag.name}
+        </h2>
         <span className="ml-auto font-mono text-micro tabular-nums text-ai-muted">
           {section.open.length} open · {section.done.length} done
         </span>

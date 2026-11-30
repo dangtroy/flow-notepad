@@ -52,7 +52,11 @@ export async function logFeedback(
 }
 
 /** Embeds a note and stores the vector. Silently skipped without an AI key. */
-export async function embedMessage(supabase: unknown, userId: string, messageId: string): Promise<void> {
+export async function embedMessage(
+  supabase: unknown,
+  userId: string,
+  messageId: string,
+): Promise<void> {
   const client = supabase as Loose;
   const { data } = await client
     .from("messages")
@@ -64,11 +68,19 @@ export async function embedMessage(supabase: unknown, userId: string, messageId:
   if (!content) return;
   const vector = await embedText(content);
   if (!vector) return;
-  await client.from("messages").update({ embedding: JSON.stringify(vector) }).eq("id", messageId).eq("user_id", userId);
+  await client
+    .from("messages")
+    .update({ embedding: JSON.stringify(vector) })
+    .eq("id", messageId)
+    .eq("user_id", userId);
 }
 
 /** Nightly: embed up to `limit` notes that don't have a vector yet. */
-export async function backfillEmbeddings(admin: Loose, userId: string, limit = 40): Promise<number> {
+export async function backfillEmbeddings(
+  admin: Loose,
+  userId: string,
+  limit = 40,
+): Promise<number> {
   const { data } = await admin
     .from("messages")
     .select("id")
@@ -91,7 +103,11 @@ export async function backfillEmbeddings(admin: Loose, userId: string, limit = 4
 
 function textOf(value: unknown): string {
   if (typeof value === "string") return value;
-  if (value && typeof value === "object" && typeof (value as { text?: unknown }).text === "string") {
+  if (
+    value &&
+    typeof value === "object" &&
+    typeof (value as { text?: unknown }).text === "string"
+  ) {
     return (value as { text: string }).text;
   }
   return "";
@@ -139,22 +155,50 @@ export async function foldFeedback(admin: Loose, userId: string): Promise<{ proc
     const row = existing as { id: string; source: string; hits: number } | null;
     if (row?.source === "user") continue; // The user's own entry wins.
     if (row) {
-      await admin.from("glossary").update({ expansion: candidate.expansion, hits: row.hits + 1, updated_at: new Date().toISOString() }).eq("id", row.id);
+      await admin
+        .from("glossary")
+        .update({
+          expansion: candidate.expansion,
+          hits: row.hits + 1,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", row.id);
     } else {
-      await admin.from("glossary").insert({ user_id: userId, term: candidate.term, expansion: candidate.expansion, kind: "shorthand", source: "learned" });
+      await admin.from("glossary").insert({
+        user_id: userId,
+        term: candidate.term,
+        expansion: candidate.expansion,
+        kind: "shorthand",
+        source: "learned",
+      });
     }
   }
 
   // 2. Client profiles for clients the user tagged by hand.
-  const touched = [...new Set(feedback.filter((f) => f.kind === "tag_added" && f.tag_id).map((f) => f.tag_id!))];
+  const touched = [
+    ...new Set(feedback.filter((f) => f.kind === "tag_added" && f.tag_id).map((f) => f.tag_id!)),
+  ];
   for (const tagId of touched.slice(0, 20)) {
-    const { data: tag } = await admin.from("tags").select("id, name, conversation_id").eq("id", tagId).eq("user_id", userId).maybeSingle();
+    const { data: tag } = await admin
+      .from("tags")
+      .select("id, name, conversation_id")
+      .eq("id", tagId)
+      .eq("user_id", userId)
+      .maybeSingle();
     const tagRow = tag as { id: string; name: string; conversation_id: string } | null;
     if (!tagRow) continue;
-    const { data: links } = await admin.from("message_tags").select("message_id").eq("tag_id", tagId).limit(300);
+    const { data: links } = await admin
+      .from("message_tags")
+      .select("message_id")
+      .eq("tag_id", tagId)
+      .limit(300);
     const ids = ((links ?? []) as Array<{ message_id: string }>).map((l) => l.message_id);
     if (!ids.length) continue;
-    const { data: clientNotes } = await admin.from("messages").select("content, created_at").in("id", ids).is("deleted_at", null);
+    const { data: clientNotes } = await admin
+      .from("messages")
+      .select("content, created_at")
+      .in("id", ids)
+      .is("deleted_at", null);
     const { data: otherNotes } = await admin
       .from("messages")
       .select("content")
@@ -165,12 +209,28 @@ export async function foldFeedback(admin: Loose, userId: string): Promise<{ proc
       .order("created_at", { ascending: false })
       .limit(200);
     const notes = (clientNotes ?? []) as Array<{ content: string; created_at: string }>;
-    const aliases = aliasCandidates(tagRow.name, notes.map((n) => n.content), ((otherNotes ?? []) as Array<{ content: string }>).map((n) => n.content));
-    const people = peopleCandidates(tagRow.name, notes.map((n) => n.content));
+    const aliases = aliasCandidates(
+      tagRow.name,
+      notes.map((n) => n.content),
+      ((otherNotes ?? []) as Array<{ content: string }>).map((n) => n.content),
+    );
+    const people = peopleCandidates(
+      tagRow.name,
+      notes.map((n) => n.content),
+    );
     const cadence = cadenceDays(notes.map((n) => n.created_at));
 
-    const { data: profile } = await admin.from("client_profiles").select("id, aliases, people, cadence_days").eq("tag_id", tagId).maybeSingle();
-    const current = profile as { id: string; aliases: string[]; people: string[]; cadence_days: number | null } | null;
+    const { data: profile } = await admin
+      .from("client_profiles")
+      .select("id, aliases, people, cadence_days")
+      .eq("tag_id", tagId)
+      .maybeSingle();
+    const current = profile as {
+      id: string;
+      aliases: string[];
+      people: string[];
+      cadence_days: number | null;
+    } | null;
     const next = {
       aliases: uniq([...(current?.aliases ?? []), ...aliases], 12),
       people: uniq([...(current?.people ?? []), ...people], 12),
@@ -181,29 +241,58 @@ export async function foldFeedback(admin: Loose, userId: string): Promise<{ proc
   }
 
   // 3. Nudge dismissals: more patience, or a pause.
-  const dismissals = feedback.filter((f) => f.kind === "nudge_dismissed").map((f) => ({ kind: textOf(f.before) || "unknown", tagId: f.tag_id }));
+  const dismissals = feedback
+    .filter((f) => f.kind === "nudge_dismissed")
+    .map((f) => ({ kind: textOf(f.before) || "unknown", tagId: f.tag_id }));
   if (dismissals.length) {
-    const { data: profiles } = await admin.from("client_profiles").select("tag_id, linger_days").eq("user_id", userId);
-    const currentLinger = new Map(((profiles ?? []) as Array<{ tag_id: string; linger_days: number | null }>).map((p) => [p.tag_id, p.linger_days ?? 14]));
+    const { data: profiles } = await admin
+      .from("client_profiles")
+      .select("tag_id, linger_days")
+      .eq("user_id", userId);
+    const currentLinger = new Map(
+      ((profiles ?? []) as Array<{ tag_id: string; linger_days: number | null }>).map((p) => [
+        p.tag_id,
+        p.linger_days ?? 14,
+      ]),
+    );
     const { linger, pauseKinds } = nudgeAdjustments(dismissals, currentLinger);
     for (const [tagId, days] of linger) {
-      const { data: existing } = await admin.from("client_profiles").select("id").eq("tag_id", tagId).maybeSingle();
-      if (existing) await admin.from("client_profiles").update({ linger_days: days }).eq("tag_id", tagId);
-      else await admin.from("client_profiles").insert({ user_id: userId, tag_id: tagId, linger_days: days });
+      const { data: existing } = await admin
+        .from("client_profiles")
+        .select("id")
+        .eq("tag_id", tagId)
+        .maybeSingle();
+      if (existing)
+        await admin.from("client_profiles").update({ linger_days: days }).eq("tag_id", tagId);
+      else
+        await admin
+          .from("client_profiles")
+          .insert({ user_id: userId, tag_id: tagId, linger_days: days });
     }
     if (pauseKinds.length) {
-      const { data: prefs } = await admin.from("user_preferences").select("settings").eq("user_id", userId).maybeSingle();
-      const settings = ((prefs as { settings?: Record<string, unknown> } | null)?.settings ?? {}) as Record<string, unknown>;
+      const { data: prefs } = await admin
+        .from("user_preferences")
+        .select("settings")
+        .eq("user_id", userId)
+        .maybeSingle();
+      const settings = ((prefs as { settings?: Record<string, unknown> } | null)?.settings ??
+        {}) as Record<string, unknown>;
       const paused = { ...((settings["nudgePause"] as Record<string, string>) ?? {}) };
       const until = new Date(Date.now() + 30 * 86_400_000).toISOString();
       for (const kind of pauseKinds) paused[kind] = until;
-      await admin.from("user_preferences").update({ settings: { ...settings, nudgePause: paused } }).eq("user_id", userId);
+      await admin
+        .from("user_preferences")
+        .update({ settings: { ...settings, nudgePause: paused } })
+        .eq("user_id", userId);
     }
   }
 
   await admin
     .from("ai_feedback")
     .update({ processed_at: new Date().toISOString() })
-    .in("id", feedback.map((f) => f.id));
+    .in(
+      "id",
+      feedback.map((f) => f.id),
+    );
   return { processed: feedback.length };
 }

@@ -9,7 +9,11 @@ export const TAG_SORTS: Array<{ value: TagSort; label: string }> = [
 ];
 
 /** Groups follow the same choice: name, how many tags they hold, or manual order. */
-export function sortGroups(groups: FlowTagGroup[], sort: TagSort, tags: FlowTagDetail[]): FlowTagGroup[] {
+export function sortGroups(
+  groups: FlowTagGroup[],
+  sort: TagSort,
+  tags: FlowTagDetail[],
+): FlowTagGroup[] {
   const list = [...groups];
   if (sort === "alphabetical") {
     list.sort((a, b) => a.name.localeCompare(b.name));
@@ -58,7 +62,13 @@ export function buildTagSections(
 
   const pinned = sorted.filter((tag) => tag.is_pinned);
   if (pinned.length) {
-    sections.push({ group: null, kind: "pinned", label: "Pinned", tags: pinned, count: total(pinned) });
+    sections.push({
+      group: null,
+      kind: "pinned",
+      label: "Pinned",
+      tags: pinned,
+      count: total(pinned),
+    });
   }
 
   for (const group of sortGroups(groups, sort, tags)) {
@@ -72,7 +82,6 @@ export function buildTagSections(
       count: group.message_count,
     });
   }
-
 
   const ungrouped = sorted.filter((tag) => !tag.group_id);
   if (ungrouped.length) {

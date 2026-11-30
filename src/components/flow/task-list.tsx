@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { MaskedText } from "./masked-text";
 import { CalendarDays } from "lucide-react";
 
 import type { FlowTask } from "@/lib/tasks.server";
@@ -58,7 +59,11 @@ export function groupTasks(tasks: FlowTask[], now = new Date()): Bucket[] {
 function formatDue(task: FlowTask): string {
   if (!task.due_at) return "Add date";
   const due = new Date(task.due_at);
-  const day = due.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const day = due.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
   if (task.due_is_fuzzy) {
     // A weekday name only makes sense within the coming week; anything else
     // (including an overdue fuzzy date) shows the actual date.
@@ -168,11 +173,13 @@ function TaskRow({
             task.is_completed && "line-through decoration-muted-foreground/50",
           )}
         >
-          {task.label ?? task.content}
+          <MaskedText text={task.label ?? task.content} />
         </button>
         {task.label && (
           // The AI's imperative form is a display aid; the note's own words stay.
-          <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground/50">{task.content}</p>
+          <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground/50">
+            <MaskedText text={task.content} />
+          </p>
         )}
         {task.tags.length > 0 && (
           <div className="mt-1.5 flex flex-wrap items-center gap-3">
@@ -185,9 +192,7 @@ function TaskRow({
 
       <div className="flex shrink-0 items-center gap-1">
         {task.task_priority === "high" && (
-          <span className="text-[11px] font-medium text-destructive/80">
-            High
-          </span>
+          <span className="text-[11px] font-medium text-destructive/80">High</span>
         )}
         <DuePicker task={task} onSetDue={(iso) => onSetDue(task, iso)} />
         {task.taskTagIds.length > 0 && (
