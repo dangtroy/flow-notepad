@@ -198,7 +198,7 @@ function offsetLabel(iso: string, parentIso: string | undefined) {
 const iconClass = "h-4 w-4 [stroke-width:1.3]";
 /** Touch needs a real tap target; pointer devices keep the quiet 24px box. */
 const actionButton =
-  "inline-flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 hover:text-foreground sm:h-6 sm:w-6";
+  "inline-flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 hover:text-foreground [@media(hover:hover)]:h-6 [@media(hover:hover)]:w-6";
 
 /** One thought in the stream: quiet text on the page, never a card. */
 function MessageRowBase({
@@ -561,7 +561,7 @@ function MessageRowBase({
                                 }
                               }}
                               className={cn(
-                                "h-3.5 w-3.5 items-center justify-center rounded-sm text-ai-muted hover:text-foreground focus-visible:inline-flex group-hover/tag:inline-flex max-[639px]:inline-flex [@media(hover:none)]:inline-flex",
+                                "h-3.5 w-3.5 items-center justify-center rounded-sm text-ai-muted hover:text-foreground focus-visible:inline-flex group-hover/tag:inline-flex [@media(hover:none)]:inline-flex",
                                 // Takes no space until hovered, so tags sit evenly.
                                 isSuggested ? "inline-flex" : "hidden",
                               )}
@@ -643,11 +643,10 @@ function MessageRowBase({
       {!isEditing && (
         <div
           className={cn(
-            "flow-acts flex w-full items-center gap-1",
-            isReply && "pl-3.5 sm:pl-0",
-            // Pointer screens: a small toolbar floating over the row's top edge,
-            // so no width is reserved and text runs the full column.
-            "sm:absolute sm:-top-3.5 sm:right-1 sm:z-10 sm:w-auto sm:gap-0.5 sm:rounded-md sm:border sm:border-border sm:bg-surface sm:px-1 sm:py-0.5 sm:shadow-sm",
+            // Mouse screens float this as a small toolbar over the row's top
+            // edge (see .flow-toolbar); touch screens show it as a row on tap.
+            "flow-acts flow-toolbar flex w-full items-center gap-1",
+            isReply && "pl-3.5",
           )}
         >
           {onAddTag && (

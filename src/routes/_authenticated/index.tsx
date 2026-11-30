@@ -15,12 +15,10 @@ import {
   deleteMessageNow,
   dismissReminder,
   getDueReminders,
-  getPinnedMessages,
   getReminders,
   getStreamPage,
   getTasks,
   getViewCounts,
-  getWeekStats,
   organizeMessageFn,
   restoreOriginalMessage,
   addMessageTag,
@@ -42,12 +40,13 @@ import { useAppearance } from "@/lib/use-appearance";
 import { referenceKey, tagsKey, useReferenceNotes } from "@/lib/use-tags";
 import { useActiveNotepadId } from "@/lib/use-notepad";
 import { useIsTouch } from "@/lib/use-touch";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 import { useSettingsDialog } from "@/lib/use-settings-dialog";
 import { Composer, type CleanupMeta } from "@/components/flow/composer";
 import { MessageRow } from "@/components/flow/message";
-import { AttentionRail } from "@/components/flow/attention-rail";
-import { STREAM_VIEWS, StreamTopBar, type StreamView } from "@/components/flow/stream-top-bar";
+import { STREAM_VIEWS, type StreamView } from "@/components/flow/stream-top-bar";
+import { ViewTabs } from "@/components/flow/view-tabs";
 import { ReferenceList } from "@/components/flow/reference-list";
 import { TaskList } from "@/components/flow/task-list";
 import { ReminderList } from "@/components/flow/reminder-list";
@@ -130,12 +129,10 @@ function FlowPage() {
   const restoreOriginal = useServerFn(restoreOriginalMessage);
   const remind = useServerFn(setMessageReminder);
   const dismiss = useServerFn(dismissReminder);
-  const fetchPinned = useServerFn(getPinnedMessages);
   const fetchDue = useServerFn(getDueReminders);
   const fetchAllReminders = useServerFn(getReminders);
   const changeType = useServerFn(setMessageType);
   const fetchCounts = useServerFn(getViewCounts);
-  const fetchWeek = useServerFn(getWeekStats);
   const addTag = useServerFn(addMessageTag);
   const dropTag = useServerFn(removeMessageTag);
   const confirmTag = useServerFn(confirmMessageTag);
@@ -149,14 +146,15 @@ function FlowPage() {
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<{ id: string; preview: string } | null>(null);
-  const [railOpen, setRailOpen] = useState(true);
   // Set when a task or reminder row asks for a note the current view can't show.
   const [pendingJumpId, setPendingJumpId] = useState<string | null>(null);
-  // Small screens have no room for the rail: it opens as a sheet instead.
-  const [panelSheet, setPanelSheet] = useState(false);
   // Phones keep the page to the notes alone: the composer opens as a sheet when
   // the stream is pulled past either end, the way pocket note apps do.
   const isTouch = useIsTouch();
+  // A phone is touch plus a narrow screen. Tablets are touch but wide, and
+  // keep the always-there note box like a laptop does.
+  const isNarrow = useIsMobile();
+  const isPhone = isTouch && isNarrow;
   const [composerSheet, setComposerSheet] = useState(false);
   const [pull, setPull] = useState(0);
   const pullStart = useRef<{ y: number; atTop: boolean; atBottom: boolean } | null>(null);
@@ -176,6 +174,8 @@ function FlowPage() {
 
   // Four views over the same notepad: All, Today, Pinned, and Reference.
   const view: StreamView = search.view ?? "all";
+  // You write in the stream; Tasks and Saved are lists to work through.
+  const writable = view === "all" || view === "today";
   const reference = useReferenceNotes();
 
   /** Local midnight, computed client-side: the server has no timezone. */
@@ -354,7 +354,9 @@ function FlowPage() {
     const element = scrollRef.current;
     if (!element || isPending) return;
     if (!settledRef.current && messages.length >= 0) {
-      element.scrollTop = element.scrollHeight;
+      // The stream reads bottom-up and opens at the newest note; lists
+      // (Tasks, Reminders, Saved) read top-down and open at the top.
+      element.scrollTop = view === "all" || view === "today" ? element.scrollHeight : 0;
       settledRef.current = true;
       return;
     }
@@ -363,7 +365,14 @@ function FlowPage() {
       element.scrollTop = element.scrollHeight - anchorRef.current;
       anchorRef.current = null;
     }
-  }, [messages, isPending]);
+  }, [messages, isPending, view]);
+
+  // Lists don't load the stream, so the effect above never runs for them:
+  // reset to the top whenever one opens.
+  useLayoutEffect(() => {
+    if (view === "all" || view === "today") return;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [view]);
 
   const onScroll = useCallback(() => {
     const element = scrollRef.current;
@@ -759,12 +768,6 @@ function FlowPage() {
   const pinnedKey = useMemo(() => ["pinned", notepadId ?? "none"] as const, [notepadId]);
   const remindersKey = useMemo(() => ["reminders", notepadId ?? "none"] as const, [notepadId]);
 
-  const { data: pinnedData } = useQuery({
-    queryKey: pinnedKey,
-    queryFn: () => fetchPinned({ data: { notepadId } }),
-    enabled: Boolean(notepadId),
-  });
-
   // Reminders are in-app only: a light poll is enough to raise them on time.
   const { data: dueData } = useQuery({
     queryKey: remindersKey,
@@ -781,11 +784,6 @@ function FlowPage() {
   const { data: countsData } = useQuery({
     queryKey: countsKey,
     queryFn: () => fetchCounts({ data: { notepadId, since: todaySince } }),
-    enabled: Boolean(notepadId),
-  });
-  const { data: weekData } = useQuery({
-    queryKey: ["week-stats", notepadId ?? "none"] as const,
-    queryFn: () => fetchWeek({ data: { notepadId } }),
     enabled: Boolean(notepadId),
   });
 
@@ -864,7 +862,6 @@ function FlowPage() {
     reference: countsData?.reference ?? 0,
   };
 
-  const pinned = pinnedData?.messages ?? [];
   const dueReminders = dueData?.messages ?? [];
 
   const refreshPinsAndReminders = useCallback(() => {
@@ -955,21 +952,29 @@ function FlowPage() {
     );
   }, [reference.data, query]);
 
-  /** One set of panel handlers, shared by the rail and its small-screen sheet. */
-  const railProps = {
-    reminders: dueReminders,
-    pinned,
-    stats: {
-      captured: weekData?.captured ?? 0,
-      completed: weekData?.completed ?? 0,
-      references: counts.reference,
+  /** Open tasks due by the end of today, for the attention strip. */
+  const dueTasks = useMemo(() => {
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+    return allTasks.filter(
+      (task) => !task.is_completed && task.due_at && new Date(task.due_at) <= endOfToday,
+    );
+  }, [allTasks]);
+
+  /** Switches view and keeps any search, so moving around never loses context. */
+  const goToView = useCallback(
+    (next: StreamView) => {
+      void navigate({
+        search: (prev: Record<string, unknown>) => ({
+          ...prev,
+          view: next === "all" ? undefined : next,
+          tags: undefined,
+          mode: undefined,
+        }),
+      });
     },
-    onSnooze: (message: FlowMessage, iso: string) => void handleSetReminder(message, iso),
-    onComplete: (message: FlowMessage) => void handleCompleteFromReminder(message),
-    onDismiss: (message: FlowMessage) => void handleDismissReminder(message),
-    onUnpin: (message: FlowMessage) => void handleSetType(message, "stream"),
-    onJump: jumpToMessage,
-  };
+    [navigate],
+  );
 
   /**
    * Pull the stream past either end to write. The composer stays out of the way
@@ -978,7 +983,7 @@ function FlowPage() {
   function onPullStart(event: React.TouchEvent) {
     const element = scrollRef.current;
     const touch = event.touches[0];
-    if (!isTouch || !element || !touch) return;
+    if (!isPhone || !element || !touch) return;
     const distanceToBottom = element.scrollHeight - element.scrollTop - element.clientHeight;
     pullStart.current = {
       y: touch.clientY,
@@ -1008,10 +1013,28 @@ function FlowPage() {
     <div className="flex min-h-0 min-w-0 flex-1">
       {/* min-w-0 keeps a long note from widening the column past the screen. */}
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <StreamTopBar
-          attentionCount={dueReminders.length + pinned.length}
-          onOpenPanel={() => setPanelSheet(true)}
-        />
+        {/* What needs you, in one line above the stream instead of a side panel. */}
+        {(view === "all" || view === "today") &&
+          (dueReminders.length > 0 || dueTasks.length > 0) && (
+            <button
+              type="button"
+              onClick={() => goToView(dueReminders.length > 0 ? "reminders" : "tasks")}
+              className="flow-shell mt-3 mb-1 flex w-[calc(100%-2rem)] items-center gap-2.5 rounded-lg border border-border bg-surface/70 px-3.5 py-2 text-left text-[12.5px] text-muted-foreground transition-colors duration-150 hover:bg-surface hover:text-foreground sm:w-[calc(100%-4rem)]"
+            >
+              <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive/80" />
+              <span className="min-w-0 flex-1 truncate">
+                {[
+                  dueReminders.length > 0 &&
+                    `${dueReminders.length} ${dueReminders.length === 1 ? "reminder" : "reminders"} due`,
+                  dueTasks.length > 0 &&
+                    `${dueTasks.length} ${dueTasks.length === 1 ? "task" : "tasks"} due today or overdue`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+              <span className="shrink-0 text-foreground/80">Review</span>
+            </button>
+          )}
 
         {/* The pull affordance: quiet, and only while the gesture is happening. */}
         {pull > 0 && (
@@ -1044,6 +1067,27 @@ function FlowPage() {
               view === "all" || view === "today" ? "justify-end" : "justify-start",
             )}
           >
+            {(view === "tasks" || view === "reminders") && (
+              <ViewTabs
+                tabs={[
+                  { value: "tasks", label: "To do", count: counts.tasks },
+                  { value: "reminders", label: "Reminders", count: counts.reminders },
+                ]}
+                active={view}
+                onSelect={goToView}
+              />
+            )}
+            {(view === "pinned" || view === "reference") && (
+              <ViewTabs
+                tabs={[
+                  { value: "pinned", label: "Pinned", count: counts.pinned },
+                  { value: "reference", label: "References", count: counts.reference },
+                ]}
+                active={view}
+                onSelect={goToView}
+              />
+            )}
+
             {view === "tasks" ? (
               <TaskList
                 tasks={tasks}
@@ -1150,7 +1194,7 @@ function FlowPage() {
                                       preview: message.content.slice(0, 120),
                                     });
                                     // Touch: the writing sheet has to come up too.
-                                    if (isTouch) setComposerSheet(true);
+                                    if (isPhone) setComposerSheet(true);
                                   }}
 
                                 />
@@ -1170,7 +1214,7 @@ function FlowPage() {
         </div>
 
         {/* Pointer devices keep the always-there writing surface. */}
-        {!isTouch && (
+        {!isPhone && writable && (
           <div ref={composerWrapRef}>
             <Composer
               onSend={(html, cleanup, tagIds, remindAt) =>
@@ -1183,37 +1227,18 @@ function FlowPage() {
         )}
 
         {/* A quiet way in, for anyone who never finds the pull gesture. */}
-        {isTouch && !composerSheet && (
+        {isPhone && writable && !composerSheet && (
           <button
             type="button"
             onClick={() => setComposerSheet(true)}
             aria-label="Write a note"
-            className="absolute bottom-5 right-5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-muted-foreground shadow-float transition-colors active:bg-elevated active:text-foreground sm:hidden"
+            className="absolute bottom-5 right-5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-muted-foreground shadow-float transition-colors active:bg-elevated active:text-foreground"
           >
             <Pencil className="h-4 w-4 [stroke-width:1.5]" />
           </button>
         )}
       </div>
 
-
-      <AttentionRail {...railProps} open={railOpen} onOpenChange={setRailOpen} />
-
-      {/* Same panel, reachable on phones and narrow windows. */}
-      <Sheet open={panelSheet} onOpenChange={setPanelSheet}>
-        <SheetContent side="right" className="w-[20rem] border-border bg-surface p-0 lg:hidden">
-          <SheetTitle className="sr-only">Needs attention</SheetTitle>
-          <AttentionRail
-            {...railProps}
-            embedded
-            open
-            onOpenChange={() => setPanelSheet(false)}
-            onJump={(id) => {
-              setPanelSheet(false);
-              jumpToMessage(id);
-            }}
-          />
-        </SheetContent>
-      </Sheet>
 
       {/* Phones: the writing surface arrives when it's asked for, then leaves. */}
       <Sheet
@@ -1225,7 +1250,7 @@ function FlowPage() {
       >
         <SheetContent
           side="bottom"
-          className="max-h-[85dvh] border-border bg-surface p-0 sm:hidden"
+          className="max-h-[85dvh] border-border bg-surface p-0"
         >
           <SheetTitle className="sr-only">Write a note</SheetTitle>
           <Composer

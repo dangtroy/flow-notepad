@@ -59,7 +59,14 @@ function formatDue(task: FlowTask): string {
   if (!task.due_at) return "Add date";
   const due = new Date(task.due_at);
   const day = due.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-  if (task.due_is_fuzzy) return `~${due.toLocaleDateString(undefined, { weekday: "long" })}`;
+  if (task.due_is_fuzzy) {
+    // A weekday name only makes sense within the coming week; anything else
+    // (including an overdue fuzzy date) shows the actual date.
+    const daysAway = (due.getTime() - Date.now()) / 86_400_000;
+    return daysAway >= -1 && daysAway < 6
+      ? `~${due.toLocaleDateString(undefined, { weekday: "long" })}`
+      : `~${due.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+  }
   const time = due.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   return due.getHours() || due.getMinutes() ? `${day}, ${time}` : day;
 }

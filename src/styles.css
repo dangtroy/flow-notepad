@@ -605,8 +605,31 @@
 
   /* No hover on touch, and no room for margins on narrow screens. Selectors
      match the meta-on-hover ones so they win rather than tie. */
+  /* Mouse screens of any width: the actions float as a small toolbar over the
+     row's top edge, so no space is reserved and text runs the full column. */
+  @media (hover: hover) {
+    .flow-toolbar {
+      position: absolute;
+      top: -0.875rem;
+      right: 0.25rem;
+      z-index: 10;
+      width: auto;
+      gap: 0.125rem;
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+      background: var(--surface);
+      padding: 0.125rem 0.25rem;
+      box-shadow: 0 1px 2px color-mix(in oklab, black 18%, transparent);
+    }
+  }
+
+  @media (hover: none) {
+    .flow-acts {
+      opacity: 1;
+    }
+  }
+
   @media (max-width: 639px), (hover: none) {
-    .flow-acts,
     .flow-stream .flow-meta,
     .flow-stream.meta-on-hover .flow-meta {
       opacity: 1;

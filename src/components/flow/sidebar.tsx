@@ -1,26 +1,42 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlarmClock,
-  CalendarDays,
+  Bookmark,
   Check,
   CheckCheck,
   CheckSquare,
   ChevronDown,
   ChevronRight,
   Inbox,
-  Link2,
   LogOut,
+  MessageSquare,
   Moon,
+  MoreHorizontal,
   Pin,
   PinOff,
   Search,
   Settings,
-  Star,
   Sun,
   ArrowDownUp,
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useEffect, useMemo, useState } from "react";
 
 import { useServerFn } from "@tanstack/react-start";
@@ -58,16 +74,20 @@ const itemClass =
 const sectionLabelClass =
   "px-2.5 pb-1 pt-4 text-[10px] font-medium uppercase tracking-[0.09em] text-muted-foreground/50";
 
-const INBOX_VIEWS: Array<{ value: StreamView; label: string; icon: typeof Inbox }> = [
-  { value: "all", label: "Notes", icon: Inbox },
-  { value: "today", label: "Today", icon: CalendarDays },
-  { value: "tasks", label: "Tasks", icon: CheckSquare },
-  { value: "reminders", label: "Reminders", icon: AlarmClock },
-];
-
-const ORGANIZE_VIEWS: Array<{ value: StreamView; label: string; icon: typeof Inbox }> = [
-  { value: "pinned", label: "Pinned", icon: Star },
-  { value: "reference", label: "References", icon: Link2 },
+/**
+ * Three places, not seven. Stream is everything; Tasks holds to-dos and
+ * reminders; Saved holds pinned notes and references. Each page switches
+ * between its two kinds at the top.
+ */
+const PLACES: Array<{
+  value: StreamView;
+  label: string;
+  icon: typeof Inbox;
+  covers: StreamView[];
+}> = [
+  { value: "all", label: "Stream", icon: MessageSquare, covers: ["all", "today"] },
+  { value: "tasks", label: "Tasks", icon: CheckSquare, covers: ["tasks", "reminders"] },
+  { value: "pinned", label: "Saved", icon: Bookmark, covers: ["pinned", "reference"] },
 ];
 
 /** Navigation, not a dashboard: All, pinned tags, the user's groups, then ungrouped. */
@@ -96,6 +116,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const fetchReminders = useServerFn(getReminders);
 
   const [sortOpen, setSortOpen] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [dragTagId, setDragTagId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
 
@@ -151,6 +172,11 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     pinned: countsData?.pinned ?? 0,
     reference: countsData?.reference ?? 0,
   };
+
+  // Re-evaluated on each render; the reminders query refetches every minute.
+  const dueReminderCount = (remindersData?.messages ?? []).filter(
+    (message) => message.remind_at && new Date(message.remind_at).getTime() <= Date.now(),
+  ).length;
 
   function goView(value: StreamView) {
     onNavigate?.();
@@ -408,36 +434,44 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-4">
-        {([
-          { label: "Inbox", items: INBOX_VIEWS },
-          { label: "Organize", items: ORGANIZE_VIEWS },
-        ] as const).map((block) => (
-          <div key={block.label}>
-            <p className={sectionLabelClass}>{block.label}</p>
-            {block.items.map((item) => {
-              const isActive = activeView === item.value && selected.length === 0;
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => goView(item.value)}
-                  aria-pressed={isActive}
-                  className={cn(
-                    itemClass,
-                    "w-full text-left",
-                    isActive && "bg-accent-quiet text-primary",
-                  )}
-                >
-                  <item.icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  <span className="shrink-0 font-mono text-micro tabular-nums text-ai-muted">
-                    {viewCounts[item.value]}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ))}
+        <div className="space-y-0.5 pt-3">
+          {PLACES.map((item) => {
+            const isActive = item.covers.includes(activeView) && selected.length === 0;
+            const count =
+              item.value === "all"
+                ? viewCounts.all
+                : item.value === "tasks"
+                  ? viewCounts.tasks
+                  : viewCounts.pinned + viewCounts.reference;
+            const hasDueReminders = item.value === "tasks" && dueReminderCount > 0;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => goView(item.value)}
+                aria-pressed={isActive}
+                className={cn(
+                  itemClass,
+                  "w-full text-left",
+                  isActive && "bg-accent-quiet text-primary",
+                )}
+              >
+                <item.icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {hasDueReminders && (
+                  <span
+                    aria-label={`${dueReminderCount} due`}
+                    title={`${dueReminderCount} ${dueReminderCount === 1 ? "reminder" : "reminders"} due`}
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive/80"
+                  />
+                )}
+                <span className="shrink-0 font-mono text-micro tabular-nums text-ai-muted">
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
         <p className={sectionLabelClass}>Tags</p>
 
@@ -520,41 +554,64 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         )}
       </nav>
 
-      <div className="space-y-0.5 border-t border-sidebar-border px-2 py-2">
-        <button
-          type="button"
-          onClick={() => update({ theme: themeMode === "dark" ? "light" : "dark" })}
-          className={cn(itemClass, "w-full text-left")}
-          aria-label={themeMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-        >
-          {themeMode === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-          {themeMode === "dark" ? "Light mode" : "Dark mode"}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => void handleClearDone()}
-          className={cn(itemClass, "w-full text-left")}
-        >
-          <CheckCheck className="h-3.5 w-3.5" />
-          Clear done notes
-        </button>
+      <div className="flex items-center gap-1 border-t border-sidebar-border px-2 py-2">
         <button
           type="button"
           onClick={() => {
             onNavigate?.();
             openSettings();
           }}
-          className={cn(itemClass, "w-full text-left")}
+          className={cn(itemClass, "min-w-0 flex-1 text-left")}
         >
           <Settings className="h-3.5 w-3.5" />
           Settings
         </button>
-        <button type="button" onClick={signOut} className={cn(itemClass, "w-full text-left")}>
-          <LogOut className="h-3.5 w-3.5" />
-          Sign out
-        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="More options"
+              className={cn(itemClass, "w-8 justify-center px-0")}
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="end" className="w-48 text-[12.5px]">
+            <DropdownMenuItem
+              onSelect={() => update({ theme: themeMode === "dark" ? "light" : "dark" })}
+            >
+              {themeMode === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              {themeMode === "dark" ? "Light mode" : "Dark mode"}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setConfirmClear(true)}>
+              <CheckCheck className="h-3.5 w-3.5" />
+              Clear done notes…
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void signOut()}>
+              <LogOut className="h-3.5 w-3.5" />
+              Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
+
+      <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear done notes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Every note marked done in this notepad is deleted. This can't be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void handleClearDone()}>
+              Clear done notes
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
