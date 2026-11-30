@@ -33,3 +33,6 @@ dist-ssr
 
 # Self-hosting: database export used during migration (personal data)
 migration-data/
+
+# Desktop app builds
+release/

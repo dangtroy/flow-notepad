@@ -3,8 +3,11 @@
   "short_name": "Flow",
   "description": "Capture thoughts in one calm stream, with tags, tasks and reminders.",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/capture",
   "scope": "/",
+  "shortcuts": [
+    { "name": "Open stream", "url": "/" }
+  ],
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#262624",

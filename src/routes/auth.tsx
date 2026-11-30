@@ -7,10 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { getDesktop, rememberPostAuthPath, safePostAuthPath } from "@/lib/desktop";
 
 export const Route = createFileRoute("/auth")({
   // Auth state is client-only; rendering this on the server hydrates mismatched.
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { next?: "/capture" | "/desktop-auth" } => {
+    const next = safePostAuthPath(search["next"]);
+    return next === "/" ? {} : { next };
+  },
   head: () => ({
     meta: [
       { title: "Sign in to Flow — your continuous thought stream" },
@@ -38,12 +43,32 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [waitingForBrowser, setWaitingForBrowser] = useState(false);
+  const next = safePostAuthPath(Route.useSearch().next);
 
   useEffect(() => {
+    // The desktop app arrives here with a one-time token after a browser sign-in.
+    const tokenHash = new URLSearchParams(window.location.hash.slice(1)).get("desktop_token");
+    if (tokenHash) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      setBusy(true);
+      void supabase.auth
+        .verifyOtp({ token_hash: tokenHash, type: "magiclink" })
+        .then(async ({ error }) => {
+          if (error) {
+            setBusy(false);
+            toast.error("That sign-in link didn't work. Try again.");
+            return;
+          }
+          await router.invalidate();
+          navigate({ to: next });
+        });
+      return;
+    }
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/" });
+      if (data.session) navigate({ to: next });
     });
-  }, [navigate]);
+  }, [navigate, next, router]);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -66,7 +91,7 @@ function AuthPage() {
         if (error) throw error;
       }
       await router.invalidate();
-      navigate({ to: "/" });
+      navigate({ to: next });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Something went wrong");
     } finally {
@@ -76,7 +101,15 @@ function AuthPage() {
 
 
   async function handleGoogle() {
+    // Google refuses embedded windows, so the desktop app signs in via the browser.
+    const desktop = getDesktop();
+    if (desktop) {
+      desktop.openBrowserSignIn();
+      setWaitingForBrowser(true);
+      return;
+    }
     setBusy(true);
+    rememberPostAuthPath(next);
 
     // Self-hosted: Supabase's own Google provider. Supabase redirects back with
     // the session in the URL, which the client picks up on load.
@@ -101,7 +134,8 @@ function AuthPage() {
       return;
     }
     if (result.redirected) return;
-    navigate({ to: "/" });
+    rememberPostAuthPath("/");
+    navigate({ to: next });
   }
 
   return (
@@ -151,6 +185,11 @@ function AuthPage() {
         <Button variant="outline" className="w-full" onClick={handleGoogle} disabled={busy}>
           Continue with Google
         </Button>
+        {waitingForBrowser ? (
+          <p className="mt-3 text-sm text-muted-foreground" role="status">
+            Finish signing in with your browser, then click Open Flow there.
+          </p>
+        ) : null}
 
         <button
           type="button"

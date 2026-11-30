@@ -22,6 +22,7 @@ import {
 import { loadSuggestions, organizeMessage } from "./organize.server";
 import { loadTasks } from "./tasks.server";
 import { cleanUpText } from "./cleanup.server";
+import { createDesktopSignInToken } from "./desktop-auth.server";
 
 import { applySuggestion, ignoreSuggestion } from "./suggestions.server";
 import {
@@ -180,6 +181,13 @@ export const sendMessage = createServerFn({ method: "POST" })
     if (error) throw error;
     return mapMessage(message as never);
   });
+
+/** One-time token that signs the desktop app in after a browser sign-in. */
+export const getDesktopSignInToken = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => ({
+    tokenHash: await createDesktopSignInToken(context.userId),
+  }));
 
 /**
  * Cleans up the note the user is composing. Text only, never saved here: the

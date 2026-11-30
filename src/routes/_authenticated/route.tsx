@@ -10,12 +10,16 @@ import { NotepadSwitcher } from "@/components/flow/notepad-switcher";
 import { NotepadProvider } from "@/lib/use-notepad";
 import { SettingsDialogProvider } from "@/lib/use-settings-dialog";
 import { supabase } from "@/integrations/supabase/client";
+import { takePostAuthPath } from "@/lib/desktop";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) throw redirect({ to: "/auth" });
+    // OAuth always returns to the root; finish the trip sign-in was started for.
+    const destination = takePostAuthPath();
+    if (destination !== "/") throw redirect({ to: destination });
     return { user: data.user };
   },
   component: AppShell,
