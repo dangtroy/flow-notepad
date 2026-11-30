@@ -1522,3 +1522,12 @@ export const listReferenceNotes = createServerFn({ method: "GET" })
       messages: await loadReferenceNotes(context.supabase, context.userId, notepadId),
     };
   });
+
+/** Title, image and site for a link in a note, shown as a small card. */
+export const getLinkPreview = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { url: string }) => ({ url: String(input.url).slice(0, 2048) }))
+  .handler(async ({ data }) => {
+    const { fetchLinkPreview } = await import("./link-preview.server");
+    return { preview: await fetchLinkPreview(data.url) };
+  });

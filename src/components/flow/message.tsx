@@ -15,12 +15,12 @@ import {
   X,
 } from "lucide-react";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import type { FlowMessage, MessageType } from "@/lib/flow.server";
-import { appendTagExclusion, saveTag } from "@/lib/flow.functions";
+import { appendTagExclusion, getLinkPreview, saveTag } from "@/lib/flow.functions";
 import { sanitizeHtml, textToHtml } from "@/lib/rich-text";
 import { tagAccent } from "@/lib/tag-colors";
 import { normalizeTag } from "@/lib/tag-normalize";
@@ -276,6 +276,10 @@ function MessageRowBase({
   const isReply = depth > 0;
   const tags = message.tags;
 
+  // Link cards: a note that is only a link shows the card in place of the URL.
+  const link = useMemo(() => firstLink(message.content), [message.content]);
+  const linkOnly = Boolean(link) && message.content.trim() === link;
+
   // A tag that just earned automation says so once, on a note that carries it.
   const allTags = useTags();
   const graduatedTag =
@@ -483,7 +487,17 @@ function MessageRowBase({
                   message.is_completed && "text-muted-foreground line-through decoration-1",
                 )}
               >
-                <span dangerouslySetInnerHTML={{ __html: html }} />
+                {linkOnly && link ? (
+                  <LinkPreviewCard
+                    url={link}
+                    fallback={<span dangerouslySetInnerHTML={{ __html: html }} />}
+                  />
+                ) : (
+                  <>
+                    <span dangerouslySetInnerHTML={{ __html: html }} />
+                    {link && <LinkPreviewCard url={link} />}
+                  </>
+                )}
               </div>
             </div>
 
@@ -821,6 +835,60 @@ function MessageRowBase({
     </div>
   );
 
+}
+
+const URL_PATTERN = /https?:\/\/[^\s<>"')\]]+/i;
+
+/** The first link in a note, if any. */
+function firstLink(text: string): string | null {
+  return text.match(URL_PATTERN)?.[0] ?? null;
+}
+
+/** A small card for a link: page image, title and site, fetched once per session. */
+function LinkPreviewCard({ url, fallback }: { url: string; fallback?: React.ReactNode }) {
+  const fetchPreview = useServerFn(getLinkPreview);
+  const { data } = useQuery({
+    queryKey: ["link-preview", url],
+    queryFn: () => fetchPreview({ data: { url } }),
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 60,
+    retry: false,
+  });
+  const preview = data?.preview;
+  // While loading, or when the page has no preview, show the plain link.
+  if (!preview) return <>{fallback ?? null}</>;
+  return (
+    <a
+      href={preview.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(event) => event.stopPropagation()}
+      style={{ textDecoration: "none" }}
+      className="flow-link-card mt-1.5 flex max-w-md overflow-hidden rounded-lg border border-border bg-surface/60 transition-colors duration-150 hover:bg-surface"
+    >
+      {preview.image && (
+        <img
+          src={preview.image}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="h-[4.5rem] w-24 shrink-0 object-cover"
+          onError={(event) => {
+            event.currentTarget.style.display = "none";
+          }}
+        />
+      )}
+      <span className="flex min-w-0 flex-col justify-center gap-0.5 px-3 py-2">
+        <span className="truncate text-[13px] font-medium text-foreground">{preview.title}</span>
+        {preview.description && (
+          <span className="line-clamp-1 text-[12px] text-muted-foreground">
+            {preview.description}
+          </span>
+        )}
+        <span className="truncate font-mono text-micro text-ai-muted">{preview.siteName}</span>
+      </span>
+    </a>
+  );
 }
 
 /** A task's checkbox. Ticking crosses the note off; unticking brings it back. */

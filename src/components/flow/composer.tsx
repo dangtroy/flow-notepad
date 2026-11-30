@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUp, ImagePlus, Plus, Sparkles, Type, X } from "lucide-react";
+import { BubbleMenu } from "@tiptap/react/menus";
 import { toast } from "sonner";
 
 import {
@@ -247,7 +248,9 @@ export function Composer({
     return false;
   }
 
-  const showToolbar = pinnedToolbar || focused || !isEmpty;
+  // The full toolbar only when asked for (the "T" button); selecting text
+  // brings up a small formatting bubble instead.
+  const showToolbar = pinnedToolbar;
 
   function reset() {
     if (!editor) return;
@@ -506,8 +509,23 @@ export function Composer({
               <FlowEditorSurface
                 editor={editor}
                 isEmpty={isEmpty}
-                placeholder="Write anything…"
+                placeholder="Write anything — #tag, “tomorrow 3pm”"
               />
+            )}
+            {editor && !pinnedToolbar && (
+              <BubbleMenu
+                editor={editor}
+                // Attached to the page so the note box's scroll area can't clip it.
+                appendTo={() => document.body}
+                options={{ placement: "top", strategy: "fixed" }}
+                className="z-50 rounded-lg border border-border bg-surface p-0.5 shadow-float"
+              >
+                <FlowToolbar
+                  editor={editor}
+                  only={["bold", "italic", "strike", "code", "link", "bullet"]}
+                  className="flex-nowrap"
+                />
+              </BubbleMenu>
             )}
           </div>
 

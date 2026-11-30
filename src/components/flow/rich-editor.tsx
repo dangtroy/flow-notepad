@@ -228,7 +228,17 @@ const ACTIONS: ToolbarAction[] = [
 ];
 
 
-export function FlowToolbar({ editor, className }: { editor: Editor; className?: string }) {
+export function FlowToolbar({
+  editor,
+  className,
+  only,
+}: {
+  editor: Editor;
+  className?: string;
+  /** Show just these actions (by key), e.g. for the selection bubble. */
+  only?: string[];
+}) {
+  const actions = only ? ACTIONS.filter((action) => only.includes(action.key)) : ACTIONS;
   // Re-render on selection/content change so active states stay truthful.
   const [, force] = useState(0);
   useEffect(() => {
@@ -248,12 +258,14 @@ export function FlowToolbar({ editor, className }: { editor: Editor; className?:
         className,
       )}
     >
-      {ACTIONS.map((action) => {
+      {actions.map((action) => {
         const Icon = action.icon;
         const isActive = action.active?.(editor) ?? false;
         return (
           <span key={action.key} className="flex shrink-0 items-center">
-            {action.group && <span className="mx-1.5 h-4 w-px shrink-0 bg-border" aria-hidden />}
+            {action.group && !only && (
+              <span className="mx-1.5 h-4 w-px shrink-0 bg-border" aria-hidden />
+            )}
             <button
               type="button"
               title={action.label}

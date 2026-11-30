@@ -331,6 +331,12 @@
     text-underline-offset: 2px;
   }
 
+  /* Link cards are their own object, not underlined prose. */
+  & a.flow-link-card {
+    color: inherit;
+    text-decoration: none;
+  }
+
   & h1,
   & h2,
   & h3 {
