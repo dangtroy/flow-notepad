@@ -282,6 +282,19 @@ function MessageRowBase({
   const link = useMemo(() => firstLink(message.content), [message.content]);
   const linkOnly = Boolean(link) && message.content.trim() === link;
 
+  // One tap shows what was typed before AI cleanup; another puts it back.
+  const [showOriginal, setShowOriginal] = useState(false);
+  const originalHtml = useMemo(
+    () =>
+      message.original_content_html
+        ? sanitizeHtml(message.original_content_html)
+        : message.original_content
+          ? textToHtml(message.original_content)
+          : null,
+    [message.original_content_html, message.original_content],
+  );
+  const canShowOriginal = message.ai_cleaned && Boolean(originalHtml);
+
   // Bright screenshots (emails, docs) shouldn't glare in a dark stream.
   const proseRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -496,7 +509,9 @@ function MessageRowBase({
                   message.is_completed && "text-muted-foreground line-through decoration-1",
                 )}
               >
-                {linkOnly && link ? (
+                {showOriginal && originalHtml ? (
+                  <span className="text-muted-foreground" dangerouslySetInnerHTML={{ __html: originalHtml }} />
+                ) : linkOnly && link ? (
                   <LinkCard
                     url={link}
                     messageId={message.id}
@@ -514,6 +529,7 @@ function MessageRowBase({
             {/* Tags live under the text and expand with the row. */}
             {(tags.length > 0 ||
               message.ai_status === "pending" ||
+              canShowOriginal ||
               dismissed ||
               graduatedTag) && (
               <div className="flow-tagwrap">
@@ -596,6 +612,36 @@ function MessageRowBase({
                         </span>
                       );
                     })}
+
+                    {canShowOriginal && (
+                      <span className="inline-flex items-center gap-1.5 font-mono text-micro text-ai-muted">
+                        <button
+                          type="button"
+                          aria-pressed={showOriginal}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setShowOriginal((value) => !value);
+                          }}
+                          title={showOriginal ? "Show the cleaned version" : "Show what you typed"}
+                          className="inline-flex h-6 items-center rounded px-1 hover:text-foreground max-sm:h-8"
+                        >
+                          {showOriginal ? "original" : "cleaned"}
+                        </button>
+                        {showOriginal && onRestoreOriginal && (
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setShowOriginal(false);
+                              onRestoreOriginal();
+                            }}
+                            className="inline-flex h-6 items-center rounded px-1 text-primary hover:brightness-110 max-sm:h-8"
+                          >
+                            undo cleanup
+                          </button>
+                        )}
+                      </span>
+                    )}
                   </div>
 
                   {/* Optional: say why that suggestion was wrong. */}

@@ -4,6 +4,16 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowUp, ImagePlus, Plus, Sparkles, Type, X } from "lucide-react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { FOCUS_COMPOSER_EVENT } from "./top-nav";
+import {
+  CLEANUP_MODES,
+  liveClientHint,
+  smartAnnotation,
+  type CleanupMode,
+  type SmartNote,
+} from "@/lib/cleanup-modes";
+import { getHintTerms, smartCleanupNote } from "@/lib/compose.functions";
+import { textToHtml } from "@/lib/rich-text";
+import { useSendNote } from "@/lib/use-send-note";
 import { toast } from "sonner";
 
 import {
@@ -16,7 +26,7 @@ import { dragHasFiles, imageFilesFrom } from "@/lib/images";
 import { parseReminder, reminderChipLabel } from "@/lib/natural-date";
 import { normalizeTag } from "@/lib/tag-normalize";
 import { tagAccent } from "@/lib/tag-colors";
-import { tagsKey, useTags } from "@/lib/use-tags";
+import { tagsKey, useTags, useTaskTagIds } from "@/lib/use-tags";
 import { useActiveNotepadId } from "@/lib/use-notepad";
 import { cn } from "@/lib/utils";
 import {
@@ -32,6 +42,19 @@ import {
 
 
 export type CleanupMeta = { originalHtml: string; cleanedHtml: string } | null;
+
+type SmartPreviewNote = SmartNote & { tagIds: string[] };
+
+const MODE_KEY = "flow:cleanup-mode";
+
+function readStoredMode(): CleanupMode | null {
+  try {
+    const value = window.localStorage.getItem(MODE_KEY);
+    return value === "raw" || value === "light" || value === "smart" ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Unfinished writing survives a refresh, a crash, or a wrong tap. */
 function draftKey(notepadId: string | null | undefined) {
@@ -90,6 +113,30 @@ export function Composer({
   const [cleaning, setCleaning] = useState(false);
   const cleanupRef = useRef<CleanupMeta>(null);
 
+  // Raw · Light · Smart, remembered per device. Anyone who had "Clean before
+  // sending" on starts on Light.
+  const [storedMode, setStoredMode] = useState<CleanupMode | null>(() => readStoredMode());
+  const mode: CleanupMode = storedMode ?? (always ? "light" : "raw");
+  function chooseMode(next: CleanupMode) {
+    setStoredMode(next);
+    setSmartPreview(null);
+    try {
+      window.localStorage.setItem(MODE_KEY, next);
+    } catch {
+      // Storage blocked: the choice lasts for this visit only.
+    }
+  }
+
+  // Smart: the model's proposal, shown before anything is saved.
+  const sendNote = useSendNote();
+  const smartClean = useServerFn(smartCleanupNote);
+  const [smartPreview, setSmartPreview] = useState<{
+    notes: SmartPreviewNote[];
+    originalHtml: string;
+    forText: string;
+  } | null>(null);
+  const smartCache = useRef(new Map<string, SmartPreviewNote[]>());
+
   // Tags typed as #hashtags: collected while writing, applied when the note saves.
   const notepadId = useActiveNotepadId();
   const tags = useTags();
@@ -99,12 +146,40 @@ export function Composer({
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
+  // The tag a Smart "task" lands on: the notepad's Task tag.
+  const taskTagIds = useTaskTagIds();
+  const taskTagId = useMemo(() => {
+    const list = (tags.data ?? []).filter((tag) => taskTagIds.has(tag.id));
+    return (list.find((tag) => normalizeTag(tag.name) === "task") ?? list[0])?.id ?? null;
+  }, [tags.data, taskTagIds]);
+
+  // Live "lands on" hint: whole-word matches on client names, aliases and
+  // glossary terms, computed here after a short pause. No AI call.
+  const fetchHintTerms = useServerFn(getHintTerms);
+  const hintTerms = useQuery({
+    queryKey: ["hint-terms", notepadId ?? "none"],
+    queryFn: () => fetchHintTerms({ data: { notepadId } }),
+    enabled: Boolean(notepadId),
+    staleTime: 5 * 60 * 1000,
+  });
+  const [hint, setHint] = useState<string[]>([]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setHint(liveClientHint(text, hintTerms.data?.terms ?? []));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [text, hintTerms.data]);
+
   const editor = useFlowEditor({
     autoFocus: true,
     onEmptyChange: setIsEmpty,
     onSubmit: () => void submit(),
     onKeyDown: (event) => handleAutocompleteKey(event),
   });
+
+  useEffect(() => {
+    if (smartPreview && text.trim() !== smartPreview.forText) setSmartPreview(null);
+  }, [text, smartPreview]);
 
   // "N" anywhere (see TopNav) puts the cursor here.
   useEffect(() => {
@@ -240,6 +315,10 @@ export function Composer({
 
   /** Arrows / Enter / Tab belong to the autocomplete while it's open. */
   function handleAutocompleteKey(event: KeyboardEvent): boolean {
+    if (smartPreview && event.key === "Escape") {
+      keepAsTyped();
+      return true;
+    }
     if (!menuOpen) return false;
     if (event.key === "ArrowDown") {
       setActiveIndex((index) => (index + 1) % optionCount);
@@ -290,6 +369,10 @@ export function Composer({
     setCleaning(true);
     try {
       const result = await clean({ data: { html: before } });
+      if (result.accepted === false) {
+        toast("Kept as you wrote it — Light would have changed more than spelling");
+        return null;
+      }
       editor.commands.setContent(result.cleanedHtml);
       setIsEmpty(editor.isEmpty);
       const meta = { originalHtml: before, cleanedHtml: result.cleanedHtml };
@@ -318,22 +401,81 @@ export function Composer({
   }
 
 
-  /** Send. With Always on, cleanup runs first and the note sends automatically. */
+  /** Send, according to the Raw · Light · Smart switch. */
   async function submit() {
     if (!editor || editor.isEmpty || cleaning) return;
-    if (always && !cleanupRef.current) {
-      const meta = await runCleanup();
-      save(meta);
+    if (smartPreview) {
+      await confirmSmart();
       return;
     }
-    save(cleanupRef.current);
+    // A reply is one note by definition, so Smart acts as Light there.
+    const effective: CleanupMode = replyingTo && mode === "smart" ? "light" : mode;
+    if (effective === "raw") {
+      save(null);
+      return;
+    }
+    if (effective === "light") {
+      save(cleanupRef.current ?? (await runCleanup()));
+      return;
+    }
+    await runSmart();
   }
 
-  /** Clean and send in one action, regardless of the Always preference. */
-  async function cleanAndSend() {
-    if (!editor || editor.isEmpty || cleaning) return;
-    const meta = cleanupRef.current ?? (await runCleanup());
-    save(meta);
+  /** Smart, step one: ask for a proposal and show it. Nothing is saved yet. */
+  async function runSmart() {
+    if (!editor) return;
+    const html = editor.getHTML();
+    const forText = text.trim();
+    const cached = smartCache.current.get(forText);
+    if (cached) {
+      setSmartPreview({ notes: cached, originalHtml: html, forText });
+      return;
+    }
+    setCleaning(true);
+    try {
+      const result = await smartClean({
+        data: { html, notepadId, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+      });
+      smartCache.current.set(forText, result.notes);
+      setSmartPreview({ notes: result.notes, originalHtml: html, forText });
+    } catch {
+      toast.error("Smart isn't available right now. Press Esc to save it as typed, or try again.");
+    } finally {
+      setCleaning(false);
+    }
+  }
+
+  /** Smart, step two (Enter): save each proposed note, keeping the raw jot. */
+  async function confirmSmart() {
+    const preview = smartPreview;
+    if (!preview) return;
+    const reminder = reminderAt ? reminderAt.toISOString() : null;
+    const extraTags = pendingTagIds;
+    setSmartPreview(null);
+    reset();
+    let saved = 0;
+    for (const [index, note] of preview.notes.entries()) {
+      const html = textToHtml(note.text);
+      const result = await sendNote(
+        html,
+        { originalHtml: preview.originalHtml, cleanedHtml: html },
+        {
+          tagIds: [...note.tagIds, ...extraTags],
+          taskTagId: note.isTask ? taskTagId : null,
+          dueAt: note.isTask ? note.dueAt : null,
+          remindAt:
+            !note.isTask && note.dueAt && !note.dueIsFuzzy ? note.dueAt : index === 0 ? reminder : null,
+        },
+      );
+      if (result) saved += 1;
+    }
+    if (saved > 1) toast(`Saved as ${saved} notes`);
+  }
+
+  /** Esc on a Smart preview: save exactly what was typed. */
+  function keepAsTyped() {
+    setSmartPreview(null);
+    save(null);
   }
 
   return (
@@ -512,6 +654,23 @@ export function Composer({
             </div>
           </div>
 
+          {smartPreview && (
+            <div className="border-b border-border px-4 py-3" aria-live="polite">
+              <p className="mb-2 font-mono text-micro text-ai-muted">
+                smart · {smartPreview.notes.length} {smartPreview.notes.length === 1 ? "note" : "notes"} · enter
+                saves · esc keeps it as typed
+              </p>
+              <ul className="flex flex-col gap-2.5">
+                {smartPreview.notes.map((note, index) => (
+                  <li key={index} className="flex flex-col gap-0.5">
+                    <p className="whitespace-pre-wrap text-[14px] leading-snug text-foreground">{note.text}</p>
+                    <p className="font-mono text-micro text-primary">{smartAnnotation(note)}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div
             className="max-h-[45vh] overflow-y-auto px-4 py-3"
             onFocusCapture={() => setFocused(true)}
@@ -564,62 +723,44 @@ export function Composer({
               >
                 <ImagePlus className="h-3.5 w-3.5" />
               </button>
+              {hint.length > 0 && !smartPreview && (
+                <span className="ml-1.5 truncate font-mono text-micro text-ai-muted" aria-live="polite">
+                  → {hint.join(" · ")}
+                </span>
+              )}
 
             </div>
 
             <div className="flex shrink-0 items-center gap-2.5">
-              {/* One toggle owns the whole model: make cleanup the default send. */}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={always}
-                aria-label="Clean before sending"
-                title="Clean every note with AI before sending"
-                onClick={() => alwaysMutation.mutate(!always)}
-                className="group inline-flex items-center gap-2 rounded-md text-[11px] text-muted-foreground transition-colors duration-150 hover:text-foreground"
+              {/* Raw · Light · Smart: how this note is cleaned up before it saves. */}
+              <div
+                role="radiogroup"
+                aria-label="Cleanup mode"
+                className="inline-flex items-center rounded-md border border-border p-0.5"
               >
-                <span className="hidden sm:inline">Clean before sending</span>
-                <span className="sm:hidden">Clean</span>
-                <span
-                  aria-hidden
-                  className={cn(
-                    "relative h-3.5 w-6 rounded-full transition-colors duration-150",
-                    // On is an active state, and active is what the accent means.
-                    always ? "bg-primary" : "bg-elevated",
-                  )}
-                >
-                  <span
+                {CLEANUP_MODES.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === option.value}
+                    title={option.hint}
+                    onClick={() => chooseMode(option.value)}
                     className={cn(
-                      "absolute top-0.5 h-2.5 w-2.5 rounded-full bg-foreground/70 transition-all duration-150",
-                      always ? "left-3 bg-background/90" : "left-0.5",
+                      "inline-flex h-8 items-center rounded px-2 text-[11.5px] transition-colors duration-150 sm:h-6",
+                      mode === option.value
+                        ? "bg-elevated text-foreground"
+                        : "text-muted-foreground hover:text-foreground",
                     )}
-                  />
-                </span>
-              </button>
-
-              <span aria-hidden className="h-4 w-px bg-border" />
-
-              {!always && (
-                <button
-                  type="button"
-                  aria-label="Clean & send"
-                  title="Clean & send — clean this note with AI and send it"
-                  disabled={isEmpty || cleaning}
-                  onClick={() => void cleanAndSend()}
-                  className={cn(
-                    "inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-150",
-                    isEmpty || cleaning
-                      ? "text-muted-foreground/40"
-                      : "text-muted-foreground hover:bg-elevated hover:text-foreground",
-                  )}
-                >
-                  <Sparkles className={cn("h-3.5 w-3.5", cleaning && "animate-pulse text-primary")} />
-                </button>
-              )}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
 
               <button
                 type="button"
-                aria-label={always ? "Clean & send" : "Send"}
+                aria-label={smartPreview ? "Save these notes" : "Send"}
                 disabled={isEmpty || cleaning}
                 onClick={() => void submit()}
                 className={cn(
@@ -634,7 +775,9 @@ export function Composer({
                 {cleaning ? (
                   <>
                     <Sparkles className="h-3.5 w-3.5 animate-pulse" />
-                    <span className="font-mono text-micro tracking-[0.01em]">Cleaning &amp; sending…</span>
+                    <span className="font-mono text-micro tracking-[0.01em]">
+                      {mode === "smart" ? "Thinking…" : "Cleaning…"}
+                    </span>
                   </>
                 ) : (
                   <ArrowUp className="h-3.5 w-3.5" />

@@ -22,6 +22,7 @@ import {
 import { loadSuggestions, organizeMessage } from "./organize.server";
 import { loadTasks } from "./tasks.server";
 import { cleanUpText } from "./cleanup.server";
+import { acceptLightCleanup } from "./cleanup-modes";
 import { createDesktopSignInToken } from "./desktop-auth.server";
 
 import { applySuggestion, ignoreSuggestion } from "./suggestions.server";
@@ -202,10 +203,16 @@ export const cleanUpNote = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const cleanedText = await cleanUpText(data.text);
+    // Light may only fix spelling, punctuation and capitals. A result that lost
+    // a link or a number, or grew or shrank too much, is thrown away.
+    if (!acceptLightCleanup(data.text, cleanedText)) {
+      return { originalHtml: data.html, cleanedHtml: data.html, cleanedText: data.text, accepted: false };
+    }
     return {
       originalHtml: data.html,
       cleanedHtml: sanitizeHtml(textToHtml(cleanedText)),
       cleanedText,
+      accepted: true,
     };
   });
 
