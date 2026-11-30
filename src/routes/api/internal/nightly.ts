@@ -23,6 +23,8 @@ export const Route = createFileRoute("/api/internal/nightly")({
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { runNightly } = await import("@/lib/nightly.server");
+        // Registers the nudge scan as a nightly step.
+        await import("@/lib/nudges.server");
         const report = await runNightly(supabaseAdmin as never);
         return Response.json(report);
       },

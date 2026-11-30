@@ -24,6 +24,7 @@ import { loadTasks } from "./tasks.server";
 import { cleanUpText } from "./cleanup.server";
 import { acceptLightCleanup } from "./cleanup-modes";
 import { embedMessage, logFeedback } from "./learning.server";
+import { checkNoteOnSave } from "./nudges.server";
 import { createDesktopSignInToken } from "./desktop-auth.server";
 
 import { applySuggestion, ignoreSuggestion } from "./suggestions.server";
@@ -450,6 +451,8 @@ export const organizeMessageFn = createServerFn({ method: "POST" })
     const result = await organizeMessage(context.supabase, context.userId, data.id);
     // Store the note's embedding for similar-note search; optional.
     await embedMessage(context.supabase, context.userId, data.id).catch(() => undefined);
+    // Then: does it need a follow-up answer, or a detail similar notes have?
+    await checkNoteOnSave(context.supabase as never, context.userId, data.id).catch(() => undefined);
     const message = await loadMessage(context.supabase, context.userId, data.id);
     return { result, message };
   });
