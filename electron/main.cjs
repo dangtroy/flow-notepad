@@ -11,7 +11,7 @@
 const { app, BrowserWindow, globalShortcut, Tray, Menu, nativeImage, screen, shell } = require("electron");
 const path = require("path");
 
-const FLOW_URL = "https://flow-notepad.lovable.app";
+const FLOW_URL = "https://flow.dangtroy.workers.dev";
 const SUMMON_SHORTCUT = "Alt+Space";
 
 let win = null;

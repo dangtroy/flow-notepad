@@ -77,6 +77,21 @@ function AuthPage() {
 
   async function handleGoogle() {
     setBusy(true);
+
+    // Self-hosted: Supabase's own Google provider. Supabase redirects back with
+    // the session in the URL, which the client picks up on load.
+    if (import.meta.env["VITE_AUTH_PROVIDER"] === "supabase") {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin },
+      });
+      if (error) {
+        setBusy(false);
+        toast.error("Google sign-in failed. Try again.");
+      }
+      return;
+    }
+
     const result = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: window.location.origin,
     });

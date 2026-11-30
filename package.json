@@ -10,7 +10,8 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "deploy:cf": "vite build && npx wrangler@4 deploy --config .output/server/wrangler.json --name flow"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

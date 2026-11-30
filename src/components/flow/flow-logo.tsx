@@ -1,5 +1,3 @@
-import darkAsset from "@/assets/flow-logo-dark.png.asset.json";
-import lightAsset from "@/assets/flow-logo-light.png.asset.json";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,13 +8,13 @@ export function FlowLogo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center", className)}>
       <img
-        src={lightAsset.url}
+        src="/brand/flow-logo-light.png"
         alt="Flow"
         className="h-full w-auto dark:hidden"
         draggable={false}
       />
       <img
-        src={darkAsset.url}
+        src="/brand/flow-logo-dark.png"
         alt="Flow"
         aria-hidden
         className="hidden h-full w-auto dark:block"

@@ -23,10 +23,15 @@ export default defineConfig({
         devOptions: { enabled: false },
         filename: "sw.js",
         manifest: false,
+        // Nitro serves the client from .output/public, not Vite's default dist/.
+        outDir: ".output/public",
         workbox: {
+          globDirectory: ".output/public",
           globPatterns: ["**/*.{js,css,png,svg,woff2}"],
-          navigateFallback: "/",
-          navigateFallbackDenylist: [/^\/~oauth/, /^\/api\//],
+          // Pages are server-rendered, so "/" is never precached; a fallback to it
+          // would make the worker throw on install. Navigations use the
+          // NetworkFirst rule below instead.
+          navigateFallback: null,
           runtimeCaching: [
             {
               // HTML must never come from cache first, or a deploy goes stale.

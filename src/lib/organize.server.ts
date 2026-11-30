@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
+import { chatCompletion } from "./ai.server";
 import { normalizeTag } from "./tag-normalize";
 import { MIN_EVIDENCE, type SuggestionKind, type TagSuggestion } from "./suggestions";
 
@@ -178,19 +179,16 @@ async function classifyWithAi(input: {
     negatives?: string[];
   }>;
 }): Promise<{ tags: AiTag[]; concepts: AiConcept[]; summary: string; task: AiTask | null }> {
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) throw new Error("AI is not configured");
-
   // Guidance is only sent when it exists, so tags with none stay one short line.
   const tagLines = input.tags
     .map((tag) => {
-      const lines = [
-        `- "${tag.name}"${tag.group ? ` (group: ${tag.group})` : ""}: ${tag.context}`,
-      ];
+      const lines = [`- "${tag.name}"${tag.group ? ` (group: ${tag.group})` : ""}: ${tag.context}`];
       if (tag.exclusionHint?.trim()) lines.push(`  Do NOT use for: ${tag.exclusionHint.trim()}`);
       const positives = (tag.positives ?? []).slice(0, 5);
       if (positives.length) {
-        lines.push(`  Example notes that ARE this tag: ${positives.map((e) => `"${e}"`).join(" | ")}`);
+        lines.push(
+          `  Example notes that ARE this tag: ${positives.map((e) => `"${e}"`).join(" | ")}`,
+        );
       }
       const negatives = (tag.negatives ?? []).slice(0, 5);
       if (negatives.length) {
@@ -202,66 +200,49 @@ async function classifyWithAi(input: {
     })
     .join("\n");
 
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      // Deliberately the cheapest capable model: this runs on every new note.
-      model: "google/gemini-3.1-flash-lite",
-      messages: [
-        {
-          role: "system",
-          content: [
-            "You classify ONE short personal note against the user's own tags.",
-            "Only use tag names from the provided list, copied exactly. Never rename or invent tags there.",
-            "Give each chosen tag a confidence between 0 and 1 based on how clearly the note matches that tag's context rule.",
-            'When a tag lists a "Do NOT use for" rule, treat it as binding: never choose that tag for a note the rule excludes. Weigh the example notes heavily — they are the user\'s own confirmations and dismissals for that tag.',
-            "Return no tags when nothing matches — that is a correct answer.",
-            'Return "concepts": candidates for brand-new tags the user does not have yet. Emitting a candidate is silent evidence, not a suggestion — it only reaches the user after the same name recurs across notes. So emit reliably.',
-            "ALWAYS emit a concept candidate when the note clearly centers on a specific, named proper noun: a person (Pierre, Sarah), a tool or platform (Shopify, Printify, ShipHero, Klaviyo), a brand, or a specifically named project. Emit even from a single note — candidates accumulate silently.",
-            'For a person, use their bare name as the concept name and set kind = person. Always use the SAME name form ("Pierre", never "Pierre (professor contact)") so repeat mentions group together.',
-            'Do NOT emit generic professional abstractions or category labels: "Web development", "E-commerce operations", "Quality Assurance", "Global Operation", "Product Data Management", "Email Marketing", "Marketing", "Operations". They are too vague to filter by.',
-            "Rule of thumb: specific named thing (proper noun) → emit. Generic activity or category → skip. Consistency matters more than cleverness: the value is emitting the same normalized name across notes.",
-            "Do not emit a concept that duplicates or is a close variant of an existing tag in the provided list, or of a previously ignored proposal. Emit at most 2 concepts per note.",
-            'Each concept returns name + reason + group + kind, where kind is one of person / tool / theme / project / brand / other.',
+  const raw = await chatCompletion([
+    {
+      role: "system",
+      content: [
+        "You classify ONE short personal note against the user's own tags.",
+        "Only use tag names from the provided list, copied exactly. Never rename or invent tags there.",
+        "Give each chosen tag a confidence between 0 and 1 based on how clearly the note matches that tag's context rule.",
+        'When a tag lists a "Do NOT use for" rule, treat it as binding: never choose that tag for a note the rule excludes. Weigh the example notes heavily — they are the user\'s own confirmations and dismissals for that tag.',
+        "Return no tags when nothing matches — that is a correct answer.",
+        'Return "concepts": candidates for brand-new tags the user does not have yet. Emitting a candidate is silent evidence, not a suggestion — it only reaches the user after the same name recurs across notes. So emit reliably.',
+        "ALWAYS emit a concept candidate when the note clearly centers on a specific, named proper noun: a person (Pierre, Sarah), a tool or platform (Shopify, Printify, ShipHero, Klaviyo), a brand, or a specifically named project. Emit even from a single note — candidates accumulate silently.",
+        'For a person, use their bare name as the concept name and set kind = person. Always use the SAME name form ("Pierre", never "Pierre (professor contact)") so repeat mentions group together.',
+        'Do NOT emit generic professional abstractions or category labels: "Web development", "E-commerce operations", "Quality Assurance", "Global Operation", "Product Data Management", "Email Marketing", "Marketing", "Operations". They are too vague to filter by.',
+        "Rule of thumb: specific named thing (proper noun) → emit. Generic activity or category → skip. Consistency matters more than cleverness: the value is emitting the same normalized name across notes.",
+        "Do not emit a concept that duplicates or is a close variant of an existing tag in the provided list, or of a previously ignored proposal. Emit at most 2 concepts per note.",
+        "Each concept returns name + reason + group + kind, where kind is one of person / tool / theme / project / brand / other.",
 
-            input.decisions,
-            'Also read the note and return "task" (null only when there is no open loop at all).',
-            "A task is anything the writer needs to do, follow up on, decide, confirm, find, or resolve — an open loop only they can close. Judge by intent, not grammar. Tasks rarely look like commands; people write them as worries, observations, and half-thoughts.",
-            'These are ALL tasks: "jared needs the pricing but I think we changed it" (get Jared pricing) / "I haven\'t followed up with the artist yet" (overdue follow-up) / "maybe make a separate collection for the tour stuff" (tentative build) / "I think Sarah sent me something about this somewhere" (find it) / "OTL needs more kith/dime energy" (direction to execute) / "don\'t forget to ask about shipping rates" (reminder) / "check whether we can automate this in Shopify Flow" (investigation) / "creeptee launch maybe friday? need to confirm products and photos" (confirm, with a fuzzy Friday due date).',
-            "Task signal words: need to, should, should probably, have to, gotta, haven't yet, still need to, forgot to, don't forget, figure out, confirm, check, decide, look into, follow up; someone else needing/wanting/asking something from the writer; a prescriptive \"X needs more Y\"; an unanswered question the writer must resolve.",
-            'NOT tasks: pure observations with no action ("the pack shots look great"), things already done, and reference facts. Do not assume "most notes are not tasks" — many are.',
-            'task.confidence (0-1): explicit action or reminder → 0.85+. Clear obligation ("need to confirm products") → 0.80+. Hedged or implied ("maybe make a collection", "probably need to ask") → 0.55–0.75. Ambiguous between a musing and a task → 0.45–0.60. Not a task → return task: null.',
-            "task.due_at: an ISO 8601 instant, only when the note itself contains a time reference. Never invent a deadline.",
-            'task.due_is_fuzzy: true when the date was inferred from vague language ("next week", "soon", "before the launch"); false when the note states it plainly ("Sept 4", "Tuesday at 3").',
-            "task.priority: low | normal | high, only when the note's own words signal urgency. Otherwise null.",
-            "task.label: an imperative-form restatement of the action, at most 60 characters.",
-            `Today is ${new Date().toISOString()}.`,
-            'Respond ONLY with JSON: {"tags":[{"name":"...","confidence":0.0}],"concepts":[{"name":"...","reason":"...","group":"...","kind":"person|tool|theme|project|brand|other"}],"summary":"...","task":{"is_actionable":true,"confidence":0.0,"due_at":null,"due_is_fuzzy":false,"priority":null,"label":"..."}}',
-          ].join("\n"),
-        },
-        {
-          role: "user",
-          content: [
-            tagLines
-              ? `Existing tags and their context rules:\n${tagLines}`
-              : "Existing tags: none",
-            input.parent ? `This note replies to: ${input.parent}` : "",
-            `Note: ${input.content}`,
-          ]
-            .filter(Boolean)
-            .join("\n\n"),
-        },
-      ],
-    }),
-  });
-
-  if (!response.ok) throw new Error(`AI gateway error ${response.status}`);
-
-  const payload = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const raw = payload.choices?.[0]?.message?.content ?? "";
+        input.decisions,
+        'Also read the note and return "task" (null only when there is no open loop at all).',
+        "A task is anything the writer needs to do, follow up on, decide, confirm, find, or resolve — an open loop only they can close. Judge by intent, not grammar. Tasks rarely look like commands; people write them as worries, observations, and half-thoughts.",
+        'These are ALL tasks: "jared needs the pricing but I think we changed it" (get Jared pricing) / "I haven\'t followed up with the artist yet" (overdue follow-up) / "maybe make a separate collection for the tour stuff" (tentative build) / "I think Sarah sent me something about this somewhere" (find it) / "OTL needs more kith/dime energy" (direction to execute) / "don\'t forget to ask about shipping rates" (reminder) / "check whether we can automate this in Shopify Flow" (investigation) / "creeptee launch maybe friday? need to confirm products and photos" (confirm, with a fuzzy Friday due date).',
+        "Task signal words: need to, should, should probably, have to, gotta, haven't yet, still need to, forgot to, don't forget, figure out, confirm, check, decide, look into, follow up; someone else needing/wanting/asking something from the writer; a prescriptive \"X needs more Y\"; an unanswered question the writer must resolve.",
+        'NOT tasks: pure observations with no action ("the pack shots look great"), things already done, and reference facts. Do not assume "most notes are not tasks" — many are.',
+        'task.confidence (0-1): explicit action or reminder → 0.85+. Clear obligation ("need to confirm products") → 0.80+. Hedged or implied ("maybe make a collection", "probably need to ask") → 0.55–0.75. Ambiguous between a musing and a task → 0.45–0.60. Not a task → return task: null.',
+        "task.due_at: an ISO 8601 instant, only when the note itself contains a time reference. Never invent a deadline.",
+        'task.due_is_fuzzy: true when the date was inferred from vague language ("next week", "soon", "before the launch"); false when the note states it plainly ("Sept 4", "Tuesday at 3").',
+        "task.priority: low | normal | high, only when the note's own words signal urgency. Otherwise null.",
+        "task.label: an imperative-form restatement of the action, at most 60 characters.",
+        `Today is ${new Date().toISOString()}.`,
+        'Respond ONLY with JSON: {"tags":[{"name":"...","confidence":0.0}],"concepts":[{"name":"...","reason":"...","group":"...","kind":"person|tool|theme|project|brand|other"}],"summary":"...","task":{"is_actionable":true,"confidence":0.0,"due_at":null,"due_is_fuzzy":false,"priority":null,"label":"..."}}',
+      ].join("\n"),
+    },
+    {
+      role: "user",
+      content: [
+        tagLines ? `Existing tags and their context rules:\n${tagLines}` : "Existing tags: none",
+        input.parent ? `This note replies to: ${input.parent}` : "",
+        `Note: ${input.content}`,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    },
+  ]);
   const jsonText = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
   const parsed = JSON.parse(jsonText) as {
     tags?: Array<{ name?: unknown; confidence?: unknown }>;
@@ -760,24 +741,26 @@ export async function loadSuggestions(
     .limit(50);
   if (error) throw error;
 
-  return (data ?? [])
-    .map((row) => ({
-      id: row.id,
-      kind: (row.kind === "existing_tag" ? "existing_tag" : "new_tag") as SuggestionKind,
-      concept_kind: (CONCEPT_KINDS.includes(row.concept_kind as ConceptKind)
-        ? row.concept_kind
-        : "other") as ConceptKind,
-      tag_id: row.tag_id,
-      name: row.name,
-      reason: row.reason,
-      message_count: (row.message_ids ?? []).length,
-      suggested_group_id: row.suggested_group_id,
-      suggested_group_name: row.suggested_group_name,
-      evidence_count: row.evidence_count,
-    }))
-    // A concept only reaches the bell once it has actually recurred: two or more
-    // notes must back it. Single-note proposals keep accumulating silently.
-    .filter((row) => row.message_count >= MIN_EVIDENCE[row.kind])
-    .sort((a, b) => b.message_count - a.message_count)
-    .slice(0, MAX_BELL_SUGGESTIONS);
+  return (
+    (data ?? [])
+      .map((row) => ({
+        id: row.id,
+        kind: (row.kind === "existing_tag" ? "existing_tag" : "new_tag") as SuggestionKind,
+        concept_kind: (CONCEPT_KINDS.includes(row.concept_kind as ConceptKind)
+          ? row.concept_kind
+          : "other") as ConceptKind,
+        tag_id: row.tag_id,
+        name: row.name,
+        reason: row.reason,
+        message_count: (row.message_ids ?? []).length,
+        suggested_group_id: row.suggested_group_id,
+        suggested_group_name: row.suggested_group_name,
+        evidence_count: row.evidence_count,
+      }))
+      // A concept only reaches the bell once it has actually recurred: two or more
+      // notes must back it. Single-note proposals keep accumulating silently.
+      .filter((row) => row.message_count >= MIN_EVIDENCE[row.kind])
+      .sort((a, b) => b.message_count - a.message_count)
+      .slice(0, MAX_BELL_SUGGESTIONS)
+  );
 }

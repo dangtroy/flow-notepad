@@ -30,3 +30,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Self-hosting: database export used during migration (personal data)
+migration-data/
