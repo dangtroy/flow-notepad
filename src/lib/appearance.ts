@@ -79,13 +79,14 @@ const TEXT_SIZES: Record<TextSize, string> = {
 };
 
 /**
- * Every value lands on the 4px spacing scale. Consecutive notes sit tight —
- * they are one stream — while a new day gets a full 32px of air.
+ * row = padding around each note, thread = air between bursts of notes,
+ * gap = space between notes inside one burst. Notes in a burst sit tight,
+ * like messages sent in a row.
  */
 const DENSITY: Record<Density, { line: string; row: string; thread: string; gap: string }> = {
-  compact: { line: "1.45", row: "0.5rem", thread: "1.5rem", gap: "0.25rem" },
-  comfortable: { line: "1.55", row: "0.75rem", thread: "2rem", gap: "0.25rem" },
-  spacious: { line: "1.7", row: "1rem", thread: "3rem", gap: "0.5rem" },
+  compact: { line: "1.45", row: "0.125rem", thread: "0.625rem", gap: "0" },
+  comfortable: { line: "1.55", row: "0.25rem", thread: "1rem", gap: "0.0625rem" },
+  spacious: { line: "1.7", row: "0.375rem", thread: "1.75rem", gap: "0.25rem" },
 };
 
 const REPLY_SPACING: Record<ReplySpacing, string> = {

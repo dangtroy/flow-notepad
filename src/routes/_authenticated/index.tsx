@@ -272,25 +272,56 @@ function FlowPage() {
   }, [messages]);
 
   /**
-   * Days hold threads; threads hold a root note plus its replies. Grouping this
-   * way lets each thread read as one distinct unit without becoming a card.
+   * Days hold bursts; bursts hold threads; a thread is a root note plus its
+   * replies. A burst is notes written close together: they share one timestamp
+   * and sit tight, like messages sent in a row. Air only separates bursts.
    */
   type Entry = (typeof threaded)[number];
+  type Thread = { id: string; entries: Entry[] };
   const grouped = useMemo(() => {
-    const groups: Array<{ label: string; threads: Array<{ id: string; entries: Entry[] }> }> = [];
+    const BURST_GAP_MS = 5 * 60 * 1000;
+    const groups: Array<{ label: string; bursts: Array<{ id: string; threads: Thread[] }> }> = [];
+    let lastRootAt = 0;
     for (const entry of threaded) {
       const label = dayLabel(entry.rootAt);
       let group = groups[groups.length - 1];
       if (!group || group.label !== label) {
-        group = { label, threads: [] };
+        group = { label, bursts: [] };
         groups.push(group);
       }
-      const thread = group.threads[group.threads.length - 1];
-      if (entry.depth === 0 || !thread) {
-        group.threads.push({ id: entry.message.id, entries: [entry] });
-      } else {
+      const burst = group.bursts[group.bursts.length - 1];
+      const thread = burst?.threads[burst.threads.length - 1];
+      if (entry.depth > 0 && thread) {
         thread.entries.push(entry);
+        continue;
       }
+      const at = new Date(entry.message.created_at).getTime();
+      // A thread with replies stands alone so its reply rail reads clearly.
+      const previousHasReplies = (thread?.entries.length ?? 0) > 1;
+      const startsBurst = !burst || previousHasReplies || Math.abs(at - lastRootAt) > BURST_GAP_MS;
+      const next: Thread = { id: entry.message.id, entries: [entry] };
+      if (startsBurst) group.bursts.push({ id: entry.message.id, threads: [next] });
+      else burst.threads.push(next);
+      lastRootAt = at;
+    }
+    // A root that gained replies after joining a burst gets its own burst.
+    for (const group of groups) {
+      group.bursts = group.bursts.flatMap((burst) => {
+        if (burst.threads.length < 2 || burst.threads.every((t) => t.entries.length === 1)) {
+          return [burst];
+        }
+        const split: typeof group.bursts = [];
+        for (const t of burst.threads) {
+          const last = split[split.length - 1];
+          const lastThread = last?.threads[last.threads.length - 1];
+          if (!last || t.entries.length > 1 || (lastThread?.entries.length ?? 0) > 1) {
+            split.push({ id: t.id, threads: [t] });
+          } else {
+            last.threads.push(t);
+          }
+        }
+        return split;
+      });
     }
     return groups;
   }, [threaded]);
@@ -1070,27 +1101,26 @@ function FlowPage() {
                 ) : (
                   grouped.map((group) => {
                     return (
-                      <section key={group.label} className={cn("mb-6 sm:mb-8", "last:mb-0")}>
-                        <div className={"mb-3 flex items-center gap-3 sm:mb-4"}>
-                          <span className="h-px flex-1 bg-border" />
-                          <span className="text-[11px] font-medium text-muted-foreground/60">
+                      <section key={group.label} className="mb-7 last:mb-0 sm:mb-9">
+                        <div className="mb-2 flex items-center gap-3">
+                          <span className="text-[11.5px] font-medium text-muted-foreground/70">
                             {group.label}
                           </span>
-                          <span className="h-px flex-1 bg-border" />
+                          <span className="h-px flex-1 bg-border/60" />
                         </div>
 
                         <div className="flex flex-col">
-                          {group.threads.map((thread) => (
-                            <div
-                              key={thread.id}
-                              className="flow-row-stack flow-thread-divider pt-[var(--flow-thread-gap)] first:border-t-0 first:pt-0"
-                              style={{ paddingBottom: "var(--flow-thread-gap)" }}
-                            >
+                          {group.bursts.map((burst) => (
+                            <div key={burst.id} className="flow-burst">
+                              {burst.threads.map((thread, threadIndex) => (
+                            <div key={thread.id} className="flow-row-stack">
                               {thread.entries.map(({ message, depth }) => (
                                 <MessageRow
                                   key={message.id}
                                   message={message}
                                   depth={depth}
+                                  showTime={threadIndex === 0}
+                                  hasReplies={depth === 0 && thread.entries.length > 1}
                                   isReplyTarget={replyTo?.id === message.id}
                                   isEditing={editingId === message.id}
                                   onStartEdit={() => setEditingId(message.id)}
@@ -1124,6 +1154,8 @@ function FlowPage() {
                                   }}
 
                                 />
+                              ))}
+                            </div>
                               ))}
                             </div>
                           ))}

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -29,6 +30,27 @@ export function useTagGroups() {
     queryFn: () => fetchGroups({ data: { notepadId } }),
     enabled: Boolean(notepadId),
   });
+}
+
+/**
+ * Tags that make a note a task: every tag inside the notepad's "Tasks" group.
+ * Only these notes show a checkbox in the stream.
+ */
+export function useTaskTagIds(): Set<string> {
+  const tags = useTags();
+  const groups = useTagGroups();
+  return useMemo(() => {
+    const taskGroups = new Set(
+      (groups.data ?? [])
+        .filter((group) => group.name.trim().toLowerCase() === "tasks")
+        .map((group) => group.id),
+    );
+    return new Set(
+      (tags.data ?? [])
+        .filter((tag) => tag.group_id && taskGroups.has(tag.group_id))
+        .map((tag) => tag.id),
+    );
+  }, [tags.data, groups.data]);
 }
 
 /** Reference notes live in their own tag-grouped view, per notepad. */

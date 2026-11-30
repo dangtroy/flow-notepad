@@ -120,9 +120,9 @@
   /* Appearance defaults — overridden per user on <html> at runtime. */
   --flow-text-size: 0.9375rem;
   --flow-line-height: 1.55;
-  --flow-row-pad: 0.75rem;
-  --flow-thread-gap: 2rem;
-  --flow-row-gap: 0.25rem;
+  --flow-row-pad: 0.25rem;
+  --flow-thread-gap: 1rem;
+  --flow-row-gap: 0.0625rem;
   --flow-content-width: 46rem;
   --flow-sidebar-width: 13.5rem;
   --flow-reply-gap: 0.9rem;
@@ -506,6 +506,40 @@
     border-top: var(--flow-border-width, 1px) solid var(--flow-border-color, var(--border));
   }
 
+  /* Notes written close together sit tight; air only separates bursts. */
+  .flow-burst + .flow-burst {
+    margin-top: var(--flow-thread-gap, 0.875rem);
+  }
+
+  .flow-burst > .flow-row-stack + .flow-row-stack {
+    margin-top: var(--flow-row-gap, 0.125rem);
+  }
+
+  /* Later notes in a burst keep their time out of sight until hovered. */
+  .flow-time-hover {
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+
+  .flow-row:hover .flow-time-hover,
+  .flow-row:focus-within .flow-time-hover,
+  .flow-row-open .flow-time-hover {
+    opacity: 1;
+  }
+
+  /* A faint wash shows which note the floating toolbar belongs to. */
+  @media (hover: hover) and (min-width: 640px) {
+    .flow-row {
+      margin-inline: -0.5rem;
+      padding-inline: 0.5rem;
+    }
+
+    .flow-row:hover,
+    .flow-row-open {
+      background-color: color-mix(in oklab, var(--foreground) 3.5%, transparent);
+    }
+  }
+
   /* At rest a row is only its text. Controls fade in together, and because they
      live in reserved margins the text never shifts. */
   .flow-row {
@@ -569,17 +603,9 @@
     opacity: 1;
   }
 
-  /* From sm up the action cluster is anchored to the first line box. */
-  @media (min-width: 640px) {
-    .flow-acts-anchor {
-      top: var(--flow-row-pad, 0.55rem);
-      height: 26.4px;
-    }
-  }
-
   /* No hover on touch, and no room for margins on narrow screens. Selectors
      match the meta-on-hover ones so they win rather than tie. */
-  @media (max-width: 939px), (hover: none) {
+  @media (max-width: 639px), (hover: none) {
     .flow-acts,
     .flow-stream .flow-meta,
     .flow-stream.meta-on-hover .flow-meta {
@@ -592,15 +618,15 @@
       opacity: 1;
     }
 
-    /* Touch notes read as text only: one tap pops the row's actions out. */
+    /* Touch notes read as text only: one tap pops the row's actions out. They
+       take no space until then, so an untapped note is just its text. */
     .flow-row[data-tap-reveal] > .flow-acts {
-      opacity: 0;
-      pointer-events: none;
+      display: none;
     }
 
     .flow-row[data-tap-reveal].flow-row-open > .flow-acts {
+      display: flex;
       opacity: 1;
-      pointer-events: auto;
     }
   }
 
@@ -608,9 +634,9 @@
   /* Phones get a tighter rhythm: the same stream, less air between notes. */
   @media (max-width: 639px) {
     .flow-stream {
-      --flow-thread-gap: 1.1rem;
-      --flow-row-pad: 0.4rem;
-      --flow-reply-gap: 0.6rem;
+      --flow-thread-gap: 0.75rem;
+      --flow-row-pad: 0.3rem;
+      --flow-reply-gap: 0.5rem;
     }
   }
 

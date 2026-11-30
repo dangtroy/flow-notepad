@@ -9,6 +9,8 @@ import {
   Pencil,
   Reply,
   RotateCcw,
+  SquareCheck,
+  Tag as TagIcon,
   Trash2,
   X,
 } from "lucide-react";
@@ -25,7 +27,7 @@ import { normalizeTag } from "@/lib/tag-normalize";
 import { useActiveNotepadId } from "@/lib/use-notepad";
 import { useIsTouch } from "@/lib/use-touch";
 
-import { tagsKey, useTags } from "@/lib/use-tags";
+import { tagsKey, useTags, useTaskTagIds } from "@/lib/use-tags";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -54,11 +56,14 @@ function TagPicker({
   onPick,
   open,
   onOpenChange,
+  triggerClassName,
 }: {
   appliedIds: string[];
   onPick: (tagId: string) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Styles the trigger as a toolbar button instead of the inline "+". */
+  triggerClassName?: string;
 }) {
   const tags = useTags();
   const notepadId = useActiveNotepadId();
@@ -104,11 +109,16 @@ function TagPicker({
           aria-label="Add a tag"
           title="Add a tag"
           className={cn(
-            "inline-flex h-3.5 items-center gap-1 font-mono text-[11px] leading-none text-muted-foreground/45 transition-colors duration-150 hover:text-foreground",
+            triggerClassName ??
+              "inline-flex h-3.5 items-center gap-1 font-mono text-[11px] leading-none text-muted-foreground/45 transition-colors duration-150 hover:text-foreground",
             open && "text-foreground",
           )}
         >
-          <Plus className="h-3 w-3 [stroke-width:1.4]" />
+          {triggerClassName ? (
+            <TagIcon className="h-4 w-4 [stroke-width:1.3]" />
+          ) : (
+            <Plus className="h-3 w-3 [stroke-width:1.4]" />
+          )}
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -197,6 +207,8 @@ function MessageRowBase({
   depth = 0,
   isReplyTarget,
   parentCreatedAt,
+  showTime = true,
+  hasReplies = false,
   onStartEdit,
   onCancelEdit,
   onSaveEdit,
@@ -217,6 +229,10 @@ function MessageRowBase({
   isReplyTarget?: boolean;
   /** Only for replies: lets the row show how far after its parent it landed. */
   parentCreatedAt?: string | undefined;
+  /** First note of a burst carries the time; the rest show it on hover. */
+  showTime?: boolean;
+  /** A root with replies deletes as a thread, so the menu says so. */
+  hasReplies?: boolean;
   onStartEdit: () => void;
   onCancelEdit: () => void;
   onSaveEdit: (html: string) => void;
@@ -269,6 +285,16 @@ function MessageRowBase({
     ) ?? null;
 
   const offset = isReply ? offsetLabel(message.created_at, parentCreatedAt) : null;
+
+  // Only tasks get a checkbox; a done note keeps a ticked one so it can be undone.
+  const taskTagIds = useTaskTagIds();
+  const isTask = tags.some((tag) => taskTagIds.has(tag.id));
+  const showCheckbox = isTask || message.is_completed;
+  const taskTag =
+    (allTags.data ?? []).find(
+      (tag) => taskTagIds.has(tag.id) && normalizeTag(tag.name) === "task",
+    ) ?? (allTags.data ?? []).find((tag) => taskTagIds.has(tag.id));
+  const appliedTaskTag = tags.find((tag) => taskTagIds.has(tag.id));
 
   // Touch: the row is text only until it's tapped. First tap pops the actions
   // out, a second tap on the text itself opens the editor.
@@ -387,43 +413,44 @@ function MessageRowBase({
     >
 
 
-      {/* Left margin: checkbox + timestamp, revealed with the rest of the row. */}
+      {/* Left margin: a fixed gutter, so text lines up whether or not a note
+          shows its time. Later notes in a burst reveal their time on hover. */}
       <div
-        className="flow-meta hidden shrink-0 flex-row items-center gap-2 whitespace-nowrap sm:flex"
-        style={{ height: "26.4px" }}
+        className="flow-meta hidden w-[4.75rem] shrink-0 flex-row items-center gap-2 whitespace-nowrap sm:flex"
+        style={{ height: "calc(var(--flow-text-size, 0.9375rem) * var(--flow-line-height, 1.55))" }}
       >
-        {!message.is_completed && (
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={false}
-            onClick={(event) => {
-              event.stopPropagation();
-              event.currentTarget.blur();
-              onToggleComplete();
-            }}
-            aria-label="Mark as done"
-            title="Mark as done"
-            className="inline-flex h-[14px] w-[14px] shrink-0 items-center justify-center border border-border text-transparent transition-colors duration-150 hover:border-muted-foreground/60"
+        <div
+          className={cn(
+            "font-mono text-micro leading-none tabular-nums tracking-[0.01em] whitespace-nowrap text-ai-muted",
+            !showTime && !isReply && "flow-time-hover",
+          )}
+        >
+          <time
+            dateTime={message.created_at}
+            title={
+              new Date(message.created_at).toLocaleString() +
+              (message.edited_at ? ` · edited ${new Date(message.edited_at).toLocaleString()}` : "")
+            }
           >
-            <Check className="h-2.5 w-2.5" />
-          </button>
-        )}
-
-        <div className="font-mono text-micro leading-none tabular-nums tracking-[0.01em] whitespace-nowrap text-ai-muted">
-          <time dateTime={message.created_at}>{timeLabel(message.created_at)}</time>
+            {timeLabel(message.created_at)}
+          </time>
           {offset && <span> · {offset}</span>}
-          {message.edited_at && <span> · edited</span>}
         </div>
+      </div>
+
+      {/* The checkbox slot is always reserved, so every note's text starts at
+          the same edge whether or not it is a task. */}
+      <div
+        className="hidden w-[15px] shrink-0 items-center sm:flex"
+        style={{ height: "calc(var(--flow-text-size, 0.9375rem) * var(--flow-line-height, 1.55))" }}
+      >
+        {showCheckbox && <DoneBox done={message.is_completed} onToggle={onToggleComplete} />}
       </div>
 
       <div
         className={cn(
           "min-w-0 flex-1",
           isReply && "flow-reply-rail pl-3.5 sm:pl-4",
-          // Reserve the right margin the hover actions live in, so a long line
-          // never runs underneath them.
-          !isEditing && "sm:pr-40",
         )}
         style={depth > 1 ? { marginLeft: `${(depth - 1) * 1.1}rem` } : undefined}
       >
@@ -431,42 +458,43 @@ function MessageRowBase({
           <MessageEditor initialHtml={html} onCancel={onCancelEdit} onSave={onSaveEdit} />
         ) : (
           <>
-            {/* Narrow screens have no margins: a quiet meta line leads instead. */}
-            <div className="mb-1 flex flex-wrap items-center gap-2 font-mono text-micro tabular-nums tracking-[0.01em] text-ai-muted sm:hidden">
-              {!message.is_completed && (
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={false}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onToggleComplete();
-                  }}
-                  aria-label="Mark as done"
-                  className="inline-flex h-[14px] w-[14px] shrink-0 items-center justify-center border border-border text-transparent"
-                >
-                  <Check className="h-2.5 w-2.5" />
-                </button>
-              )}
-              <time dateTime={message.created_at}>{timeLabel(message.created_at)}</time>
-              {offset && <span> · {offset}</span>}
-              {message.edited_at && <span> · edited</span>}
-            </div>
+            {/* Narrow screens have no gutter: the time leads a burst instead. */}
+            {(showTime || isReply) && (
+              <div className="mb-0.5 flex flex-wrap items-center gap-2 font-mono text-micro tabular-nums tracking-[0.01em] text-ai-muted sm:hidden">
+                <time dateTime={message.created_at}>{timeLabel(message.created_at)}</time>
+                {offset && <span> · {offset}</span>}
+              </div>
+            )}
 
-            <div
-              className={cn(
-                "flow-prose min-w-0",
-                message.is_completed && "line-through decoration-1",
+            <div className="flex min-w-0 items-start gap-2.5">
+              {showCheckbox && (
+                <div
+                  className="flex shrink-0 items-center sm:hidden"
+                  style={{
+                    height: "calc(var(--flow-text-size, 0.9375rem) * var(--flow-line-height, 1.55))",
+                  }}
+                >
+                  <DoneBox done={message.is_completed} onToggle={onToggleComplete} />
+                </div>
               )}
-            >
-              <span dangerouslySetInnerHTML={{ __html: html }} />
+              <div
+                className={cn(
+                  "flow-prose min-w-0 flex-1",
+                  message.is_completed && "text-muted-foreground line-through decoration-1",
+                )}
+              >
+                <span dangerouslySetInnerHTML={{ __html: html }} />
+              </div>
             </div>
 
             {/* Tags live under the text and expand with the row. */}
-            {(tags.length > 0 || onAddTag || message.ai_status === "pending") && (
+            {(tags.length > 0 ||
+              message.ai_status === "pending" ||
+              dismissed ||
+              graduatedTag) && (
               <div className="flow-tagwrap">
                 <div>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
                     {/* Organising is still running: hold the space it will fill
                         rather than letting tags shove the row on arrival. */}
                     {tags.length === 0 && message.ai_status === "pending" && (
@@ -533,8 +561,9 @@ function MessageRowBase({
                                 }
                               }}
                               className={cn(
-                                "inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm text-ai-muted transition-opacity duration-150 hover:text-foreground focus-visible:opacity-100 group-hover/tag:opacity-100 max-[939px]:opacity-100 [@media(hover:none)]:opacity-100",
-                                isSuggested ? "opacity-100" : "opacity-0",
+                                "h-3.5 w-3.5 items-center justify-center rounded-sm text-ai-muted hover:text-foreground focus-visible:inline-flex group-hover/tag:inline-flex max-[639px]:inline-flex [@media(hover:none)]:inline-flex",
+                                // Takes no space until hovered, so tags sit evenly.
+                                isSuggested ? "inline-flex" : "hidden",
                               )}
                             >
                               <X className="h-2.5 w-2.5 [stroke-width:1.6]" />
@@ -543,15 +572,6 @@ function MessageRowBase({
                         </span>
                       );
                     })}
-
-                    {onAddTag && (
-                      <TagPicker
-                        appliedIds={tags.map((tag) => tag.id)}
-                        onPick={onAddTag}
-                        onOpenChange={setTagPickerOpen}
-                        open={tagPickerOpen}
-                      />
-                    )}
                   </div>
 
                   {/* Optional: say why that suggestion was wrong. */}
@@ -623,11 +643,23 @@ function MessageRowBase({
       {!isEditing && (
         <div
           className={cn(
-            "flow-acts flow-acts-anchor flex w-full items-center gap-1",
+            "flow-acts flex w-full items-center gap-1",
             isReply && "pl-3.5 sm:pl-0",
-            "sm:absolute sm:right-1 sm:w-auto sm:gap-2",
+            // Pointer screens: a small toolbar floating over the row's top edge,
+            // so no width is reserved and text runs the full column.
+            "sm:absolute sm:-top-3.5 sm:right-1 sm:z-10 sm:w-auto sm:gap-0.5 sm:rounded-md sm:border sm:border-border sm:bg-surface sm:px-1 sm:py-0.5 sm:shadow-sm",
           )}
         >
+          {onAddTag && (
+            <TagPicker
+              appliedIds={tags.map((tag) => tag.id)}
+              onPick={onAddTag}
+              onOpenChange={setTagPickerOpen}
+              open={tagPickerOpen}
+              triggerClassName={actionButton}
+            />
+          )}
+
           <button
             type="button"
             onClick={(event) => {
@@ -744,6 +776,20 @@ function MessageRowBase({
                 <Pencil className="h-3.5 w-3.5" />
                 Edit note
               </DropdownMenuItem>
+              {appliedTaskTag && onRemoveTag ? (
+                <DropdownMenuItem onSelect={() => onRemoveTag(appliedTaskTag.id)}>
+                  <X className="h-3.5 w-3.5" />
+                  Not a task
+                </DropdownMenuItem>
+              ) : (
+                taskTag &&
+                onAddTag && (
+                  <DropdownMenuItem onSelect={() => onAddTag(taskTag.id)}>
+                    <SquareCheck className="h-3.5 w-3.5" />
+                    Make it a task
+                  </DropdownMenuItem>
+                )
+              )}
               <DropdownMenuSeparator />
               {message.ai_cleaned && onRestoreOriginal && (
                 <>
@@ -766,7 +812,7 @@ function MessageRowBase({
                 onSelect={() => onDeleteNow()}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Delete thread
+                {hasReplies ? "Delete thread" : "Delete note"}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -776,6 +822,32 @@ function MessageRowBase({
     </div>
   );
 
+}
+
+/** A task's checkbox. Ticking crosses the note off; unticking brings it back. */
+function DoneBox({ done, onToggle }: { done: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={done}
+      onClick={(event) => {
+        event.stopPropagation();
+        event.currentTarget.blur();
+        onToggle();
+      }}
+      aria-label={done ? "Mark as not done" : "Mark as done"}
+      title={done ? "Mark as not done" : "Mark as done"}
+      className={cn(
+        "inline-flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-[4px] border transition-colors duration-150",
+        done
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-muted-foreground/50 text-transparent hover:border-foreground hover:text-muted-foreground/60",
+      )}
+    >
+      <Check className="h-2.5 w-2.5 [stroke-width:2.4]" />
+    </button>
+  );
 }
 
 /** A clock-face bell alternative: uniform stroke, no filled shapes. */
