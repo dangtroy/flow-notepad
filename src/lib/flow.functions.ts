@@ -23,6 +23,7 @@ import { loadSuggestions, organizeMessage } from "./organize.server";
 import { loadTasks } from "./tasks.server";
 import { cleanUpText } from "./cleanup.server";
 import { acceptLightCleanup } from "./cleanup-modes";
+import { embedMessage, logFeedback } from "./learning.server";
 import { createDesktopSignInToken } from "./desktop-auth.server";
 
 import { applySuggestion, ignoreSuggestion } from "./suggestions.server";
@@ -227,12 +228,19 @@ export const restoreOriginalMessage = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const existing = await supabase
       .from("messages")
-      .select("id, original_content, original_content_html")
+      .select("id, content, conversation_id, original_content, original_content_html")
       .eq("id", data.id)
       .eq("user_id", userId)
       .maybeSingle();
     const row = existing.data as
-      { original_content: string | null; original_content_html: string | null } | null | undefined;
+      | {
+          content: string;
+          conversation_id: string;
+          original_content: string | null;
+          original_content_html: string | null;
+        }
+      | null
+      | undefined;
     if (!row?.original_content_html && !row?.original_content) {
       throw new Error("No original text stored for this note");
     }
@@ -249,6 +257,14 @@ export const restoreOriginalMessage = createServerFn({ method: "POST" })
       .select(MESSAGE_SELECT)
       .single();
     if (error) throw error;
+    // Undo says the cleanup got something wrong.
+    await logFeedback(supabase, userId, {
+      kind: "undo",
+      messageId: data.id,
+      conversationId: row.conversation_id,
+      before: { text: row.content },
+      after: { text: htmlToText(html) },
+    });
     return mapMessage(message as never);
   });
 
@@ -300,6 +316,14 @@ export const updateMessage = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    // Editing text the AI cleaned is a correction worth learning from.
+    const prior = await supabase
+      .from("messages")
+      .select("content, ai_cleaned, conversation_id")
+      .eq("id", data.id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    const priorRow = prior.data as { content: string; ai_cleaned: boolean | null; conversation_id: string } | null;
     const { data: message, error } = await supabase
       .from("messages")
       .update({
@@ -313,6 +337,15 @@ export const updateMessage = createServerFn({ method: "POST" })
       .select(MESSAGE_SELECT)
       .single();
     if (error) throw error;
+    if (priorRow?.ai_cleaned && priorRow.content !== data.text) {
+      await logFeedback(supabase, userId, {
+        kind: "cleanup_edit",
+        messageId: data.id,
+        conversationId: priorRow.conversation_id,
+        before: { text: priorRow.content },
+        after: { text: data.text },
+      });
+    }
     return mapMessage(message as never);
   });
 
@@ -415,6 +448,8 @@ export const organizeMessageFn = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const result = await organizeMessage(context.supabase, context.userId, data.id);
+    // Store the note's embedding for similar-note search; optional.
+    await embedMessage(context.supabase, context.userId, data.id).catch(() => undefined);
     const message = await loadMessage(context.supabase, context.userId, data.id);
     return { result, message };
   });
@@ -632,6 +667,7 @@ export const addMessageTag = createServerFn({ method: "POST" })
 
     // Choosing a tag by hand is the strongest signal it earns its keep.
     await recordTagFeedback(supabase, userId, { ...data, action: "manual_add" });
+    await logFeedback(supabase, userId, { kind: "tag_added", messageId: data.messageId, tagId: data.tagId });
     return { messageId: data.messageId, tag: tag.data };
   });
 
@@ -699,6 +735,7 @@ export const removeMessageTag = createServerFn({ method: "POST" })
           ? "reject"
           : "manual_remove",
     });
+    await logFeedback(supabase, userId, { kind: "tag_removed", messageId: data.messageId, tagId: data.tagId });
     return { messageId: data.messageId, tagId: data.tagId };
   });
 
@@ -1276,9 +1313,11 @@ export const ignoreTagSuggestion = createServerFn({ method: "POST" })
     if (!input?.id) throw new Error("Missing suggestion");
     return { id: input.id };
   })
-  .handler(async ({ data, context }) =>
-    ignoreSuggestion(context.supabase, context.userId, data.id),
-  );
+  .handler(async ({ data, context }) => {
+    const result = await ignoreSuggestion(context.supabase, context.userId, data.id);
+    await logFeedback(context.supabase, context.userId, { kind: "suggestion_rejected", before: { suggestionId: data.id } });
+    return result;
+  });
 
 /** Bulk apply or dismiss: the user should never approve the same tag repeatedly. */
 export const resolveAllTagSuggestions = createServerFn({ method: "POST" })

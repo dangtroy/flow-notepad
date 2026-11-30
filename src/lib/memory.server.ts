@@ -124,7 +124,7 @@ export async function findSimilarNotes(
     const vector = await embedText(text);
     if (vector) {
       const { data, error } = await loose.rpc("match_messages", {
-        query_embedding: vector as unknown as string,
+        query_embedding: JSON.stringify(vector),
         p_conversation_id: notepadId,
         match_count: k,
       });

@@ -18,6 +18,7 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedClientsRouteImport } from './routes/_authenticated/clients'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStreamRouteImport } from './routes/_authenticated/stream'
+import { Route as ApiInternalNightlyRouteImport } from './routes/api/internal/nightly'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -63,6 +64,11 @@ const AuthenticatedStreamRoute = AuthenticatedStreamRouteImport.update({
   path: '/stream',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiInternalNightlyRoute = ApiInternalNightlyRouteImport.update({
+  id: '/api/internal/nightly',
+  path: '/api/internal/nightly',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/clients': typeof AuthenticatedClientsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/stream': typeof AuthenticatedStreamRoute
+  '/api/internal/nightly': typeof ApiInternalNightlyRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/stream': typeof AuthenticatedStreamRoute
   '/': typeof AuthenticatedIndexRoute
+  '/api/internal/nightly': typeof ApiInternalNightlyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/stream': typeof AuthenticatedStreamRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/api/internal/nightly': typeof ApiInternalNightlyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/clients'
     | '/settings'
     | '/stream'
+    | '/api/internal/nightly'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stream'
     | '/'
+    | '/api/internal/nightly'
   id:
     | '__root__'
     | '/_authenticated'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/stream'
     | '/_authenticated/'
+    | '/api/internal/nightly'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -136,6 +148,7 @@ export interface RootRouteChildren {
   CaptureRoute: typeof CaptureRoute
   DesktopAuthRoute: typeof DesktopAuthRoute
   PrivacyRoute: typeof PrivacyRoute
+  ApiInternalNightlyRoute: typeof ApiInternalNightlyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -203,6 +216,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStreamRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/internal/nightly': {
+      id: '/api/internal/nightly'
+      path: '/api/internal/nightly'
+      fullPath: '/api/internal/nightly'
+      preLoaderRoute: typeof ApiInternalNightlyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -229,6 +249,7 @@ const rootRouteChildren: RootRouteChildren = {
   CaptureRoute: CaptureRoute,
   DesktopAuthRoute: DesktopAuthRoute,
   PrivacyRoute: PrivacyRoute,
+  ApiInternalNightlyRoute: ApiInternalNightlyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
