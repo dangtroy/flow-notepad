@@ -7,7 +7,8 @@ const [appPath] = await packager({
   name: "Flow",
   appVersion: "1.0.0",
   platform: "darwin",
-  arch: process.arch,
+  // "universal" runs natively on both Apple Silicon and Intel Macs.
+  arch: process.argv[2] || process.arch,
   out: "release",
   overwrite: true,
   prune: false,
@@ -19,7 +20,7 @@ const [appPath] = await packager({
   extendInfo: { LSUIElement: true },
   ignore: [
     /^\/(?!electron(\/|$)|package\.json$)/,
-    /^\/electron\/(build\.sh|package\.mjs|icon\.icns)$/,
+    /^\/electron\/(build\.sh|share\.sh|package\.mjs|icon\.icns)$/,
   ],
 });
 

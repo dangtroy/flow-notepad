@@ -14,7 +14,8 @@
     "deploy:cf": "vite build && npx wrangler@4 deploy --config .output/server/wrangler.json --name flow",
     "desktop:dev": "electron .",
     "desktop:build": "sh electron/build.sh",
-    "desktop:install": "sh electron/build.sh --install"
+    "desktop:install": "sh electron/build.sh --install",
+    "desktop:share": "sh electron/share.sh"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
