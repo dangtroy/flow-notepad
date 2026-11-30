@@ -187,6 +187,7 @@ function FlowPage() {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerWrapRef = useRef<HTMLDivElement>(null);
+  const streamContentRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<number | null>(null);
   const settledRef = useRef(false);
 
@@ -384,19 +385,24 @@ function FlowPage() {
     }
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  // Composer growing (or the mobile keyboard opening) must not hide the newest
-  // note: while we're already near the bottom, stay pinned to it.
+  // The composer growing, the mobile keyboard opening, or a link card or image
+  // loading must not hide the newest note: while we're near the bottom of the
+  // stream, stay pinned to it.
   useEffect(() => {
-    const wrap = composerWrapRef.current;
     const element = scrollRef.current;
-    if (!wrap || !element) return;
+    if (!element || (view !== "all" && view !== "today")) return;
+    let lastHeight = element.scrollHeight;
     const observer = new ResizeObserver(() => {
+      const grownBy = element.scrollHeight - lastHeight;
+      lastHeight = element.scrollHeight;
       const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
-      if (distance < 240) element.scrollTop = element.scrollHeight;
+      // Measured against where the bottom was before this growth.
+      if (distance - Math.max(0, grownBy) < 240) element.scrollTop = element.scrollHeight;
     });
-    observer.observe(wrap);
+    if (composerWrapRef.current) observer.observe(composerWrapRef.current);
+    if (streamContentRef.current) observer.observe(streamContentRef.current);
     return () => observer.disconnect();
-  }, []);
+  }, [view]);
 
   function scrollToBottom() {
     const element = scrollRef.current;
@@ -1060,6 +1066,7 @@ function FlowPage() {
         >
 
           <div
+            ref={streamContentRef}
             className={cn(
               "flow-stream flow-shell flex min-h-full min-w-0 flex-col px-4 pt-5 pb-6 sm:px-8 sm:pt-8 sm:pb-8",
               appearance.rowMeta === "hover" && "meta-on-hover",
