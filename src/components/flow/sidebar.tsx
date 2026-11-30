@@ -132,7 +132,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     if (next === urlQuery) return;
     const timer = window.setTimeout(() => {
       void navigate({
-        to: "/",
+        to: "/stream",
         search: (prev: Record<string, unknown>) => ({ ...prev, q: next || undefined }),
         replace: true,
       });
@@ -181,7 +181,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   function goView(value: StreamView) {
     onNavigate?.();
     void navigate({
-      to: "/",
+      to: "/stream",
       search: {
         ...(value === "all" ? {} : { view: value }),
         ...(urlQuery ? { q: urlQuery } : {}),
@@ -227,7 +227,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     const next = toggleTagId(selected, id);
     onNavigate?.();
     void navigate({
-      to: "/",
+      to: "/stream",
       search: { tags: tagsParam(next), mode: next.length > 1 ? mode : undefined },
     });
   }
@@ -239,7 +239,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     const same = ids.length === selected.length && ids.every((id) => selected.includes(id));
     onNavigate?.();
     void navigate({
-      to: "/",
+      to: "/stream",
       search: same ? {} : { tags: tagsParam(ids), mode: undefined },
     });
   }
@@ -373,7 +373,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         className="relative z-50 flex items-center justify-between gap-2 px-4 pb-5 pt-5"
       >
         <div className="flex min-w-0 items-center gap-2">
-          <Link to="/" search={{}} onClick={onNavigate} aria-label="All notes">
+          <Link to="/" onClick={onNavigate} aria-label="Today">
             <FlowLogo className="h-5 shrink-0" />
           </Link>
           <NotepadSwitcher onNavigate={onNavigate} />

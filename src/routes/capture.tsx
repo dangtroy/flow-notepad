@@ -163,7 +163,7 @@ function CapturePage() {
               Open stream
             </button>
           ) : (
-            <Link to="/" className="underline-offset-4 hover:text-foreground hover:underline">
+            <Link to="/stream" className="underline-offset-4 hover:text-foreground hover:underline">
               Open stream
             </Link>
           )}

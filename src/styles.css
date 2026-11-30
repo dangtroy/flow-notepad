@@ -15,11 +15,11 @@
  */
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: "Instrument Sans", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   /* Machine voice. A real webfont — never the system mono fallback. */
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
   /* Kept as a hook for large titles; the default voice is sans. */
-  --font-display: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: "Instrument Sans", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 
   /* Type scale. Body is the hero; meta and micro are the machine voice. */
   --text-display: 1.75rem;
@@ -66,6 +66,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
@@ -162,6 +163,7 @@
   --destructive: #c9483f;
   --destructive-foreground: #ffffff;
   --success: #3f8f52;
+  --warning: #b86e1f;
 
   --border: #e8e6e0;
   --border-strong: #d6d3cb;
@@ -190,40 +192,40 @@
 .dark {
   /* Warm near-black, the same family as Claude's dark mode: a soft ink-brown
      page, panels a step lighter, off-white text that never glares. */
-  --background: #1f1e1d;
-  --foreground: #f0eee6;
-  --surface: #262624;
-  --elevated: #30302d;
+  --background: #1b1e27;
+  --foreground: #e6e8f0;
+  --surface: #232733;
+  --elevated: #2c3140;
 
-  --card: #262624;
-  --card-foreground: #f0eee6;
-  --popover: #2a2a27;
-  --popover-foreground: #f0eee6;
+  --card: #232733;
+  --card-foreground: #e6e8f0;
+  --popover: #262b38;
+  --popover-foreground: #e6e8f0;
 
-  --primary: #8b9ff0;
-  --primary-foreground: #1f1e1d;
-  --accent-quiet: #2b2c33;
+  --primary: #aeb7ff;
+  --primary-foreground: #1b1e27;
+  --accent-quiet: #2a2f45;
 
-  --secondary: #2b2b28;
-  --secondary-foreground: #f0eee6;
+  --secondary: #2a2f3c;
+  --secondary-foreground: #e6e8f0;
 
-  --muted: #2b2b28;
-  --muted-foreground: #a8a49a;
+  --muted: #2a2f3c;
+  --muted-foreground: #9aa1b5;
 
   /* Neutral hover tone, not the design system's accent — see :root. */
-  --accent: #30302d;
-  --accent-foreground: #f0eee6;
+  --accent: #2c3140;
+  --accent-foreground: #e6e8f0;
 
-  --destructive: #e0817a;
-  --destructive-foreground: #1f1e1d;
+  --destructive: #f07a6a;
+  --destructive-foreground: #1b1e27;
   --success: #7cc491;
 
-  --border: #35342f;
-  --border-strong: #43423c;
-  --input: #43423c;
-  --ring: #8b9ff0;
-  --ai: #b0aca2;
-  --ai-muted: #75726a;
+  --border: #3a4054;
+  --border-strong: #4a5168;
+  --input: #4a5168;
+  --ring: #aeb7ff;
+  --ai: #b8bed0;
+  --ai-muted: #7d8499;
 
   --chart-1: oklch(0.72 0.06 232);
   --chart-2: oklch(0.72 0.055 160);
@@ -231,14 +233,15 @@
   --chart-4: oklch(0.7 0.07 30);
   --chart-5: oklch(0.72 0.05 300);
 
-  --sidebar: #1a1a18;
-  --sidebar-foreground: #f0eee6;
-  --sidebar-primary: #8b9ff0;
-  --sidebar-primary-foreground: #1f1e1d;
-  --sidebar-accent: #2b2b28;
-  --sidebar-accent-foreground: #f0eee6;
-  --sidebar-border: #2c2c28;
-  --sidebar-ring: #8b9ff0;
+  --sidebar: #181b23;
+  --sidebar-foreground: #e6e8f0;
+  --sidebar-primary: #aeb7ff;
+  --sidebar-primary-foreground: #1b1e27;
+  --sidebar-accent: #262b38;
+  --sidebar-accent-foreground: #e6e8f0;
+  --sidebar-border: #2e3343;
+  --sidebar-ring: #aeb7ff;
+  --warning: #f2a65a;
 }
 
 @layer base {
@@ -329,6 +332,18 @@
     text-decoration: underline;
     text-decoration-color: color-mix(in oklab, var(--primary) 45%, transparent);
     text-underline-offset: 2px;
+  }
+
+  /* Images in notes sit in a quiet inset frame. */
+  & img:not(.flow-link-card img) {
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--elevated);
+  }
+
+  /* Bright screenshots read as a dark inset block (see bright-images.ts). */
+  & img.flow-img-inverted {
+    filter: invert(0.9) hue-rotate(180deg) contrast(0.95);
   }
 
   /* Link cards are their own object, not underlined prose. */

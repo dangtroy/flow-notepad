@@ -10,6 +10,8 @@ export type LinkPreview = {
   description: string | null;
   image: string | null;
   siteName: string;
+  /** The site's own icon, read from its page head; null when it has none. */
+  favicon: string | null;
 };
 
 const MAX_BYTES = 1024 * 1024;
@@ -44,6 +46,7 @@ async function fetchOEmbed(url: URL): Promise<LinkPreview | null> {
       description: data.author_name ? data.author_name.slice(0, 120) : null,
       image: data.thumbnail_url?.startsWith("https:") ? data.thumbnail_url : null,
       siteName: provider.siteName,
+      favicon: `https://${url.hostname}/favicon.ico`,
     };
   } catch {
     return null;
@@ -142,6 +145,17 @@ export async function fetchLinkPreview(rawUrl: string): Promise<LinkPreview | nu
     }
   }
   const siteName = metaContent(html, ["og:site_name"]) ?? finalUrl.hostname.replace(/^www\./, "");
+  const iconHref =
+    html.match(/<link[^>]+rel=["'](?:shortcut )?icon["'][^>]*href=["']([^"']+)["']/i)?.[1] ??
+    html.match(/<link[^>]+href=["']([^"']+)["'][^>]*rel=["'](?:shortcut )?icon["']/i)?.[1] ??
+    "/favicon.ico";
+  let favicon: string | null = null;
+  try {
+    favicon = new URL(decodeEntities(iconHref), finalUrl).toString();
+    if (!favicon.startsWith("https:")) favicon = null;
+  } catch {
+    favicon = null;
+  }
 
   // A sign-in wall or an empty page isn't worth a card.
   const hasPreviewTags = Boolean(metaContent(html, ["og:title", "twitter:title"]) || image);
@@ -153,5 +167,6 @@ export async function fetchLinkPreview(rawUrl: string): Promise<LinkPreview | nu
     description: description ? description.slice(0, 300) : null,
     image,
     siteName: siteName.slice(0, 80),
+    favicon,
   };
 }

@@ -194,6 +194,7 @@ export type Database = {
       }
       messages: {
         Row: {
+          link_opened_at: string | null
           ai_cleaned: boolean
           ai_context: Json
           ai_error: string | null
@@ -228,6 +229,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          link_opened_at?: string | null
           ai_cleaned?: boolean
           ai_context?: Json
           ai_error?: string | null
@@ -262,6 +264,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          link_opened_at?: string | null
           ai_cleaned?: boolean
           ai_context?: Json
           ai_error?: string | null
@@ -523,6 +526,7 @@ export type Database = {
       }
       tags: {
         Row: {
+          is_client: boolean | null
           accept_count: number
           auto_apply: boolean
           auto_apply_override: boolean | null
@@ -550,6 +554,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          is_client?: boolean | null
           accept_count?: number
           auto_apply?: boolean
           auto_apply_override?: boolean | null
@@ -577,6 +582,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          is_client?: boolean | null
           accept_count?: number
           auto_apply?: boolean
           auto_apply_override?: boolean | null

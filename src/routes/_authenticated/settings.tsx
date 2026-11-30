@@ -6,7 +6,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
  */
 export const Route = createFileRoute("/_authenticated/settings")({
   beforeLoad: () => {
-    throw redirect({ to: "/", search: { settings: true } });
+    throw redirect({ to: "/stream", search: { settings: true } });
   },
   component: () => null,
 });

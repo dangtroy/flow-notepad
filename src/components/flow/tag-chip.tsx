@@ -24,7 +24,7 @@ export function TagLink({
 
   return (
     <Link
-      to="/"
+      to="/stream"
       search={{ tags: tag.id }}
       onClick={(event) => event.stopPropagation()}
       title={`Show only ${tag.name}`}

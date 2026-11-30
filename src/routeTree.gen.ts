@@ -15,7 +15,9 @@ import { Route as CaptureRouteImport } from './routes/capture'
 import { Route as DesktopAuthRouteImport } from './routes/desktop-auth'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedClientsRouteImport } from './routes/_authenticated/clients'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedStreamRouteImport } from './routes/_authenticated/stream'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -46,9 +48,19 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedClientsRoute = AuthenticatedClientsRouteImport.update({
+  id: '/clients',
+  path: '/clients',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedStreamRoute = AuthenticatedStreamRouteImport.update({
+  id: '/stream',
+  path: '/stream',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
@@ -58,14 +70,18 @@ export interface FileRoutesByFullPath {
   '/capture': typeof CaptureRoute
   '/desktop-auth': typeof DesktopAuthRoute
   '/privacy': typeof PrivacyRoute
+  '/clients': typeof AuthenticatedClientsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/stream': typeof AuthenticatedStreamRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/capture': typeof CaptureRoute
   '/desktop-auth': typeof DesktopAuthRoute
   '/privacy': typeof PrivacyRoute
+  '/clients': typeof AuthenticatedClientsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/stream': typeof AuthenticatedStreamRoute
   '/': typeof AuthenticatedIndexRoute
 }
 export interface FileRoutesById {
@@ -75,15 +91,32 @@ export interface FileRoutesById {
   '/capture': typeof CaptureRoute
   '/desktop-auth': typeof DesktopAuthRoute
   '/privacy': typeof PrivacyRoute
+  '/_authenticated/clients': typeof AuthenticatedClientsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/stream': typeof AuthenticatedStreamRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/auth' | '/capture' | '/desktop-auth' | '/privacy' | '/settings'
+    | '/'
+    | '/auth'
+    | '/capture'
+    | '/desktop-auth'
+    | '/privacy'
+    | '/clients'
+    | '/settings'
+    | '/stream'
   fileRoutesByTo: FileRoutesByTo
-  to: '/auth' | '/capture' | '/desktop-auth' | '/privacy' | '/settings' | '/'
+  to:
+    | '/auth'
+    | '/capture'
+    | '/desktop-auth'
+    | '/privacy'
+    | '/clients'
+    | '/settings'
+    | '/stream'
+    | '/'
   id:
     | '__root__'
     | '/_authenticated'
@@ -91,7 +124,9 @@ export interface FileRouteTypes {
     | '/capture'
     | '/desktop-auth'
     | '/privacy'
+    | '/_authenticated/clients'
     | '/_authenticated/settings'
+    | '/_authenticated/stream'
     | '/_authenticated/'
   fileRoutesById: FileRoutesById
 }
@@ -147,6 +182,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/clients': {
+      id: '/_authenticated/clients'
+      path: '/clients'
+      fullPath: '/clients'
+      preLoaderRoute: typeof AuthenticatedClientsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
@@ -154,16 +196,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/stream': {
+      id: '/_authenticated/stream'
+      path: '/stream'
+      fullPath: '/stream'
+      preLoaderRoute: typeof AuthenticatedStreamRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedClientsRoute: typeof AuthenticatedClientsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedStreamRoute: typeof AuthenticatedStreamRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedClientsRoute: AuthenticatedClientsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedStreamRoute: AuthenticatedStreamRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
 }
 

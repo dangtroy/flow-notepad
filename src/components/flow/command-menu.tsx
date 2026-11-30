@@ -81,7 +81,7 @@ export function CommandMenu({
                   onSelect={() =>
                     run(() =>
                       void navigate({
-                        to: "/",
+                        to: "/stream",
                         search: (prev) => ({ ...prev, q: trimmed }),
                       }),
                     )
@@ -107,7 +107,7 @@ export function CommandMenu({
                   onSelect={() =>
                     run(() =>
                       void navigate({
-                        to: "/",
+                        to: "/stream",
                         search: (prev) => ({
                           ...prev,
                           view: option.value === "all" ? undefined : option.value,
@@ -130,7 +130,7 @@ export function CommandMenu({
                     key={tag.id}
                     value={`tag ${tag.name}`}
                     onSelect={() =>
-                      run(() => void navigate({ to: "/", search: { tags: tag.id } }))
+                      run(() => void navigate({ to: "/stream", search: { tags: tag.id } }))
                     }
                     className={itemClass}
                   >

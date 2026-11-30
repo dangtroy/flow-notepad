@@ -63,7 +63,7 @@ export const APPEARANCE_EVENT = "flow-appearance";
  * palette was retuned.
  */
 export const ACCENTS: Record<AccentKey, { label: string; light: string; dark: string }> = {
-  blue: { label: "Indigo", light: "#4a61c9", dark: "#8b9ff0" },
+  blue: { label: "Periwinkle", light: "#4a61c9", dark: "#aeb7ff" },
   teal: { label: "Teal", light: "oklch(0.54 0.065 190)", dark: "oklch(0.74 0.06 190)" },
   violet: { label: "Violet", light: "oklch(0.54 0.08 295)", dark: "oklch(0.74 0.065 295)" },
   amber: { label: "Amber", light: "oklch(0.6 0.08 70)", dark: "oklch(0.78 0.07 80)" },

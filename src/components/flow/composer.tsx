@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUp, ImagePlus, Plus, Sparkles, Type, X } from "lucide-react";
 import { BubbleMenu } from "@tiptap/react/menus";
+import { FOCUS_COMPOSER_EVENT } from "./top-nav";
 import { toast } from "sonner";
 
 import {
@@ -46,12 +47,15 @@ export function Composer({
   replyingTo,
   onCancelReply,
   focusOnMount,
+  variant = "dock",
 }: {
   onSend: (html: string, cleanup: CleanupMeta, tagIds: string[], remindAt: string | null) => void;
   replyingTo?: { id: string; preview: string } | null;
   onCancelReply?: () => void;
   /** Set when the composer opens on purpose (the mobile writing sheet). */
   focusOnMount?: boolean;
+  /** "dock" sits along the bottom of the stream; "inline" sits in a page (Today). */
+  variant?: "dock" | "inline";
 }) {
   const [isEmpty, setIsEmpty] = useState(true);
   const [focused, setFocused] = useState(false);
@@ -101,6 +105,14 @@ export function Composer({
     onSubmit: () => void submit(),
     onKeyDown: (event) => handleAutocompleteKey(event),
   });
+
+  // "N" anywhere (see TopNav) puts the cursor here.
+  useEffect(() => {
+    if (!editor) return;
+    const focus = () => editor.commands.focus("end");
+    window.addEventListener(FOCUS_COMPOSER_EVENT, focus);
+    return () => window.removeEventListener(FOCUS_COMPOSER_EVENT, focus);
+  }, [editor]);
 
   // Choosing Reply hands the cursor straight to the composer.
   const replyId = replyingTo?.id ?? null;
@@ -325,8 +337,8 @@ export function Composer({
   }
 
   return (
-    <div className="border-t border-border bg-surface">
-      <div className="flow-shell px-5 pb-5 pt-3.5 sm:px-8">
+    <div className={variant === "dock" ? "border-t border-border bg-surface" : undefined}>
+      <div className={variant === "dock" ? "flow-shell px-5 pb-5 pt-3.5 sm:px-8" : undefined}>
         {replyingTo && (
           <div className="mb-2 flex items-center gap-2 text-[12px] text-muted-foreground">
             <span className="h-3.5 w-px shrink-0 bg-border-strong" aria-hidden />
