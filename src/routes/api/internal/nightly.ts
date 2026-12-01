@@ -8,13 +8,14 @@ function sameSecret(a: string, b: string) {
   return diff === 0;
 }
 
-const TASKS = new Set(["fold", "embed", "nudges"]);
+const TASKS = new Set(["fold", "embed", "nudges", "pad"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Background work, called by Supabase (pg_cron + pg_net) with the shared
  * secret in the x-flow-cron header and {"userId", "task"} in the body.
- * Tasks: fold (learn from corrections), embed (10 notes), nudges (scan).
+ * Tasks: fold (learn from corrections), embed (10 notes), nudges (scan),
+ * pad (tidy the living pad).
  */
 export const Route = createFileRoute("/api/internal/nightly")({
   server: {
@@ -26,7 +27,10 @@ export const Route = createFileRoute("/api/internal/nightly")({
         }
         const body = (await request.json().catch(() => ({}))) as { userId?: string; task?: string };
         if (!body.userId || !UUID.test(body.userId) || !body.task || !TASKS.has(body.task)) {
-          return Response.json({ error: "userId and task (fold, embed, nudges) are required" }, { status: 400 });
+          return Response.json(
+            { error: "userId and task (fold, embed, nudges, pad) are required" },
+            { status: 400 },
+          );
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { runTask } = await import("@/lib/nightly.server");

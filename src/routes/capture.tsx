@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { getDesktop } from "@/lib/desktop";
 import { organizeMessageFn, sendMessage } from "@/lib/flow.functions";
+import { usePadAfterSave } from "@/lib/use-pad-sync";
 import { textToHtml } from "@/lib/rich-text";
 import { useIsTouch } from "@/lib/use-touch";
 
@@ -45,6 +46,7 @@ type Status = "idle" | "saving" | "saved" | "failed";
 function CapturePage() {
   const send = useServerFn(sendMessage);
   const organize = useServerFn(organizeMessageFn);
+  const updatePad = usePadAfterSave({ announce: false });
   const navigate = useNavigate();
   const isTouch = useIsTouch();
   const desktop = getDesktop();
@@ -92,7 +94,9 @@ function CapturePage() {
       writeDraft("");
       setStatus("saved");
       // Tagging is optional: the thought is already saved, so failures stay quiet.
-      void organize({ data: { id: saved.id } }).catch(() => undefined);
+      void organize({ data: { id: saved.id } })
+        .catch(() => undefined)
+        .finally(() => updatePad(saved.id));
       if (desktop) {
         setStatus("idle");
         desktop.dismiss();

@@ -16,6 +16,7 @@ import { Route as DesktopAuthRouteImport } from './routes/desktop-auth'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedClientsRouteImport } from './routes/_authenticated/clients'
+import { Route as AuthenticatedPadRouteImport } from './routes/_authenticated/pad'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStreamRouteImport } from './routes/_authenticated/stream'
 import { Route as ApiInternalNightlyRouteImport } from './routes/api/internal/nightly'
@@ -54,6 +55,11 @@ const AuthenticatedClientsRoute = AuthenticatedClientsRouteImport.update({
   path: '/clients',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPadRoute = AuthenticatedPadRouteImport.update({
+  id: '/pad',
+  path: '/pad',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/desktop-auth': typeof DesktopAuthRoute
   '/privacy': typeof PrivacyRoute
   '/clients': typeof AuthenticatedClientsRoute
+  '/pad': typeof AuthenticatedPadRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/stream': typeof AuthenticatedStreamRoute
   '/api/internal/nightly': typeof ApiInternalNightlyRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/desktop-auth': typeof DesktopAuthRoute
   '/privacy': typeof PrivacyRoute
   '/clients': typeof AuthenticatedClientsRoute
+  '/pad': typeof AuthenticatedPadRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/stream': typeof AuthenticatedStreamRoute
   '/': typeof AuthenticatedIndexRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/desktop-auth': typeof DesktopAuthRoute
   '/privacy': typeof PrivacyRoute
   '/_authenticated/clients': typeof AuthenticatedClientsRoute
+  '/_authenticated/pad': typeof AuthenticatedPadRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/stream': typeof AuthenticatedStreamRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/desktop-auth'
     | '/privacy'
     | '/clients'
+    | '/pad'
     | '/settings'
     | '/stream'
     | '/api/internal/nightly'
@@ -124,6 +134,7 @@ export interface FileRouteTypes {
     | '/desktop-auth'
     | '/privacy'
     | '/clients'
+    | '/pad'
     | '/settings'
     | '/stream'
     | '/'
@@ -136,6 +147,7 @@ export interface FileRouteTypes {
     | '/desktop-auth'
     | '/privacy'
     | '/_authenticated/clients'
+    | '/_authenticated/pad'
     | '/_authenticated/settings'
     | '/_authenticated/stream'
     | '/_authenticated/'
@@ -202,6 +214,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/pad': {
+      id: '/_authenticated/pad'
+      path: '/pad'
+      fullPath: '/pad'
+      preLoaderRoute: typeof AuthenticatedPadRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
@@ -228,6 +247,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedClientsRoute: typeof AuthenticatedClientsRoute
+  AuthenticatedPadRoute: typeof AuthenticatedPadRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedStreamRoute: typeof AuthenticatedStreamRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -235,6 +255,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClientsRoute: AuthenticatedClientsRoute,
+  AuthenticatedPadRoute: AuthenticatedPadRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedStreamRoute: AuthenticatedStreamRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,

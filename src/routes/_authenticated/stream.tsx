@@ -39,6 +39,7 @@ import { tagIdsFrom, type FilterMode } from "@/lib/tag-filter";
 import { useAppearance } from "@/lib/use-appearance";
 import { referenceKey, tagsKey, useReferenceNotes } from "@/lib/use-tags";
 import { useActiveNotepadId } from "@/lib/use-notepad";
+import { usePadAfterSave } from "@/lib/use-pad-sync";
 import { useIsTouch } from "@/lib/use-touch";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -124,6 +125,7 @@ function FlowPage() {
   const edit = useServerFn(updateMessage);
   const complete = useServerFn(setMessageCompletion);
   const organize = useServerFn(organizeMessageFn);
+  const updatePad = usePadAfterSave();
   const cleanup = useServerFn(cleanupCompleted);
   const destroy = useServerFn(deleteMessageNow);
   const restoreOriginal = useServerFn(restoreOriginalMessage);
@@ -442,6 +444,7 @@ function FlowPage() {
     try {
       const { message } = await organize({ data: { id } });
       if (message) patchMessage(id, message);
+      updatePad(id);
       // New links may have changed tag counts (and may have created a tag).
       void queryClient.invalidateQueries({ queryKey: tagsKey(notepadId) });
     } catch {

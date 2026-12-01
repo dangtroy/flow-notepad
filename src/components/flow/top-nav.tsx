@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 const VIEWS = [
   { to: "/", label: "Today" },
+  { to: "/pad", label: "Pad" },
   { to: "/clients", label: "Clients" },
   { to: "/stream", label: "Stream" },
 ] as const;
@@ -96,7 +97,7 @@ export function TopNav({
               to={view.to}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex h-10 items-center rounded-md px-3.5 text-[13px] transition-colors duration-150 sm:h-8",
+                "inline-flex h-10 items-center rounded-md px-2.5 text-[13px] sm:px-3.5 transition-colors duration-150 sm:h-8",
                 active
                   ? "bg-elevated text-foreground"
                   : "text-muted-foreground hover:text-foreground",

@@ -12,6 +12,7 @@ import {
   setTaskDue,
 } from "./flow.functions";
 import { useActiveNotepadId } from "./use-notepad";
+import { usePadAfterSave } from "./use-pad-sync";
 import { tagsKey } from "./use-tags";
 
 export type SendExtras = {
@@ -36,6 +37,7 @@ export function useSendNote() {
   const addTag = useServerFn(addMessageTag);
   const setDue = useServerFn(setTaskDue);
   const organize = useServerFn(organizeMessageFn);
+  const updatePad = usePadAfterSave();
 
   const refresh = useCallback(() => {
     for (const key of [
@@ -79,13 +81,16 @@ export function useSendNote() {
         refresh();
         void organize({ data: { id: saved.id } })
           .catch(() => undefined)
-          .finally(refresh);
+          .finally(() => {
+            refresh();
+            updatePad(saved.id);
+          });
         return saved;
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Couldn't save that note");
         return null;
       }
     },
-    [send, addTag, remind, setDue, organize, notepadId, refresh],
+    [send, addTag, remind, setDue, organize, notepadId, refresh, updatePad],
   );
 }
