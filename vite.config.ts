@@ -17,7 +17,8 @@ export default defineConfig({
     plugins: [
       VitePWA({
         strategies: "generateSW",
-        registerType: "autoUpdate",
+        // src/lib/pwa.ts decides when a new version takes over (never mid-typing).
+        registerType: "prompt",
         // src/lib/pwa.ts is the only registrar, and it refuses preview/dev.
         injectRegister: null,
         devOptions: { enabled: false },
@@ -36,8 +37,10 @@ export default defineConfig({
             {
               // HTML must never come from cache first, or a deploy goes stale.
               urlPattern: ({ request }) => request.mode === "navigate",
+              // No timeout: a slow page load must not fall back to an old copy.
+              // The cache is only for when you're offline.
               handler: "NetworkFirst",
-              options: { cacheName: "flow-pages", networkTimeoutSeconds: 4 },
+              options: { cacheName: "flow-pages" },
             },
             {
               urlPattern: ({ url, request }) =>

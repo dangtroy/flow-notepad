@@ -34,11 +34,77 @@ async function unregisterOwn() {
   );
 }
 
+const UPDATED_FLAG = "flow:just-updated";
+const CHECK_EVERY_MS = 10 * 60_000;
+
+/** True when reloading now could lose something: typing in a box, or a dialog open (Ask Flow, Settings). */
+function busy(): boolean {
+  if (document.querySelector("[role='dialog']")) return true;
+  const active = document.activeElement as HTMLElement | null;
+  if (!active) return false;
+  if (["INPUT", "TEXTAREA"].includes(active.tagName)) {
+    return Boolean((active as HTMLInputElement).value.trim());
+  }
+  return active.isContentEditable && Boolean(active.textContent?.trim());
+}
+
+/**
+ * New releases install in the background. Flow switches to them by itself at
+ * a safe moment: right away if you're away from the tab or not typing,
+ * otherwise the next time you leave the tab, or when you tap Reload.
+ */
 export function registerServiceWorker() {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
   if (blocked()) {
     void unregisterOwn();
     return;
   }
-  void import("virtual:pwa-register").then(({ registerSW }) => registerSW({ immediate: true })());
+
+  if (sessionStorage.getItem(UPDATED_FLAG)) {
+    sessionStorage.removeItem(UPDATED_FLAG);
+    void import("sonner").then(({ toast }) => toast("Flow updated to the latest version"));
+  }
+
+  void import("virtual:pwa-register").then(({ registerSW }) => {
+    let applied = false;
+    const apply = () => {
+      if (applied) return;
+      applied = true;
+      sessionStorage.setItem(UPDATED_FLAG, "1");
+      void updateSW(true);
+    };
+
+    const updateSW = registerSW({
+      immediate: true,
+      onNeedRefresh() {
+        if (document.visibilityState === "hidden" || !busy()) {
+          apply();
+          return;
+        }
+        // In the middle of something: wait until the tab is left, or let the person choose.
+        const onHide = () => {
+          if (document.visibilityState === "hidden") apply();
+        };
+        document.addEventListener("visibilitychange", onHide);
+        void import("sonner").then(({ toast }) =>
+          toast("A new version of Flow is ready", {
+            duration: Infinity,
+            action: { label: "Reload", onClick: apply },
+          }),
+        );
+      },
+      onRegisteredSW(_url, registration) {
+        if (!registration) return;
+        // Look for a new release regularly and whenever you come back to Flow.
+        const check = () => {
+          if (navigator.onLine) void registration.update().catch(() => undefined);
+        };
+        setInterval(check, CHECK_EVERY_MS);
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") check();
+        });
+        window.addEventListener("focus", check);
+      },
+    });
+  });
 }
