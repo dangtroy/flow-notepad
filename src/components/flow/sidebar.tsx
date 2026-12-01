@@ -1,4 +1,5 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { clearCache } from "@/lib/query-cache";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bookmark,
@@ -228,7 +229,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 
   async function signOut() {
     await supabase.auth.signOut();
-    queryClient.clear();
+    await clearCache(queryClient);
     navigate({ to: "/auth" });
   }
 

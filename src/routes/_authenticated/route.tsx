@@ -3,6 +3,7 @@ import {
   Outlet,
   redirect,
   useNavigate,
+  useRouter,
   useRouterState,
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -19,16 +20,23 @@ import { SettingsDialogProvider, useSettingsDialog } from "@/lib/use-settings-di
 import { useGlobalShortcuts } from "@/lib/use-shortcuts";
 import { supabase } from "@/integrations/supabase/client";
 import { takePostAuthPath } from "@/lib/desktop";
+import { clearCache } from "@/lib/query-cache";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/auth" });
+  beforeLoad: async ({ context }) => {
+    // The saved session, read on this device: no network trip on every page change.
+    // The server still checks the token on every request.
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (!user) {
+      await clearCache(context.queryClient);
+      throw redirect({ to: "/auth" });
+    }
     // OAuth always returns to the root; finish the trip sign-in was started for.
     const destination = takePostAuthPath();
     if (destination !== "/") throw redirect({ to: destination });
-    return { user: data.user };
+    return { user };
   },
   component: AppShell,
 });
@@ -103,8 +111,19 @@ function AppShortcuts({
   onAsk: (detail: AskDetail) => void;
 }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { openSettings } = useSettingsDialog();
+
+  // Once the first screen is up, load the other views' code so "g s" or a click is instant.
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1200));
+    idle(() => {
+      for (const to of ["/", "/stream", "/clients"] as const) {
+        void router.preloadRoute({ to }).catch(() => undefined);
+      }
+    });
+  }, [router]);
 
   // Ask Flow can also be opened by buttons (the pad's ask bar) with a client in scope.
   useEffect(() => {

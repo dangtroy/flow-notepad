@@ -1,4 +1,4 @@
-import { NotebookPen, Palette, Database, Layers, Tag, Brain, Keyboard, Mail } from "lucide-react";
+import { NotebookPen, Palette, Database, Layers, Tag, Brain, Keyboard } from "lucide-react";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { AppearanceSettings } from "@/components/flow/appearance-settings";
@@ -7,7 +7,6 @@ import { useSettingsDialog, type SettingsSection } from "@/lib/use-settings-dial
 import { cn } from "@/lib/utils";
 import { DataSection } from "./data-section";
 import { GroupsSection } from "./groups-section";
-import { EmailSection } from "./email-section";
 import { MemorySection } from "./memory-section";
 import { ShortcutsSection } from "./shortcuts-section";
 import { TagsSection } from "./tags-section";
@@ -22,7 +21,8 @@ const SECTIONS: Array<{
   { value: "tags", label: "Tags", icon: Tag, title: "Tags" },
   { value: "groups", label: "Groups", icon: Layers, title: "Groups" },
   { value: "memory", label: "What Flow knows", icon: Brain, title: "What Flow knows" },
-  { value: "email", label: "Email to Flow", icon: Mail, title: "Email to Flow" },
+  // Email to Flow is paused (the code and /api/inbound/email stay); add this back to show it:
+  // { value: "email", label: "Email to Flow", icon: Mail, title: "Email to Flow" },
   { value: "shortcuts", label: "Shortcuts", icon: Keyboard, title: "Keyboard shortcuts" },
   { value: "appearance", label: "Appearance", icon: Palette, title: "Appearance" },
   { value: "data", label: "Data", icon: Database, title: "Data & retention" },
@@ -76,7 +76,6 @@ export function SettingsDialog() {
             {section === "groups" && <GroupsSection />}
             {section === "memory" && <MemorySection />}
             {section === "shortcuts" && <ShortcutsSection />}
-            {section === "email" && <EmailSection />}
             {section === "appearance" && <AppearanceSettings />}
             {section === "data" && <DataSection />}
           </div>

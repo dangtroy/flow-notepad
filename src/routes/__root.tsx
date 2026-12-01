@@ -8,7 +8,10 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { useEffect, useState, type ReactNode } from "react";
+
+import { cacheOptions } from "@/lib/query-cache";
 
 import { registerServiceWorker } from "@/lib/pwa";
 
@@ -168,11 +171,26 @@ function RootComponent() {
     registerServiceWorker();
   }, []);
 
-  return (
-    <QueryClientProvider client={queryClient}>
+  // The last copy saved on this device (browser only), shown before fresh data arrives.
+  const [persistOptions] = useState(cacheOptions);
+
+  const body = (
+    <>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="top-center" />
-    </QueryClientProvider>
+    </>
+  );
+  return persistOptions ? (
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={persistOptions}
+      // The saved copy is only a stand-in: fetch the real thing right after showing it.
+      onSuccess={() => void queryClient.invalidateQueries()}
+    >
+      {body}
+    </PersistQueryClientProvider>
+  ) : (
+    <QueryClientProvider client={queryClient}>{body}</QueryClientProvider>
   );
 }
