@@ -723,7 +723,7 @@ function MessageRowBase({
             className={cn(
               // Mouse screens float this as a small toolbar over the row's top
               // edge (see .flow-toolbar); touch screens show it as a row on tap.
-              "flow-acts flow-toolbar flex w-full items-center gap-1",
+              "flow-acts flow-toolbar flex items-center gap-1 [@media(hover:none)]:w-full",
               isReply && "pl-3.5",
             )}
           >
