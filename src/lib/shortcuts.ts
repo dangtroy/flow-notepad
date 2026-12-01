@@ -75,6 +75,8 @@ export function strokeFromEvent(event: KeyLike): string | null {
     else if (event.code.startsWith("Digit")) key = event.code.slice(5);
   }
   if (key === " ") key = "space";
+  // Some keyboards report Shift+/ instead of "?".
+  if (key === "/" && event.shiftKey) key = "?";
   key = key.length === 1 ? key.toLowerCase() : key.toLowerCase();
   const parts: string[] = [];
   if (event.metaKey || event.ctrlKey) parts.push("mod");

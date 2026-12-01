@@ -30,6 +30,7 @@ describe("strokeFromEvent", () => {
     expect(strokeFromEvent(press("k", { ctrl: true }))).toBe("mod+k");
     // "?" is typed with shift; shift is not part of the stroke.
     expect(strokeFromEvent(press("?", { shift: true }))).toBe("?");
+    expect(strokeFromEvent(press("/", { shift: true }))).toBe("?");
   });
 
   it("reads the physical key when Option changes the character", () => {
