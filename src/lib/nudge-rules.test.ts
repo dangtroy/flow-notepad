@@ -209,4 +209,14 @@ describe("ranking", () => {
     const ranked = rankNudges(list, { duplicate_tag: daysAgo(-10) }, NOW);
     expect(ranked.map((n) => n.id)).toEqual(["5", "2", "4", "1", "6"]);
   });
+
+  it("shows at most three of one kind", () => {
+    const list = Array.from({ length: 6 }, (_, i) => ({
+      id: `l${i}`,
+      kind: "lingering",
+      score: 70 - i,
+    }));
+    const ranked = rankNudges([...list, { id: "f", kind: "follow_up", score: 10 }], {}, NOW);
+    expect(ranked.map((n) => n.id)).toEqual(["l0", "l1", "l2", "f"]);
+  });
 });

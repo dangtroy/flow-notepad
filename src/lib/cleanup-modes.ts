@@ -142,11 +142,15 @@ export function normalizeSmartNotes(raw: unknown, input: string, now = new Date(
   }
   if (!notes.length) return fallback;
 
-  // Nothing typed may disappear: missing links and numbers go back in.
+  // Nothing typed may disappear: missing links and numbers go back in. Times
+  // and dates that became a due date ("fri 3pm" -> due_at) count as kept.
   const combined = notes.map((note) => note.text).join("\n");
+  const hasDue = notes.some((note) => note.dueAt);
+  const becameDue = (token: string) =>
+    hasDue && /^(\d{1,2}(:\d{2})?(am|pm)?|\d{1,2}\/\d{1,2}(\/\d{2,4})?)$/i.test(token);
   const missing = [
     ...multisetMissing(urls(input), urls(combined)),
-    ...multisetMissing(numbers(input), numbers(combined)),
+    ...multisetMissing(numbers(input), numbers(combined)).filter((token) => !becameDue(token)),
   ];
   if (missing.length) {
     const last = notes[notes.length - 1]!;

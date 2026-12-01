@@ -279,10 +279,20 @@ export function rankNudges<T extends { score: number; kind: string; snoozeUntil?
   pausedKinds: Record<string, string> = {},
   now = Date.now(),
   limit = 5,
+  maxPerKind = 3,
 ): T[] {
-  return nudges
-    .filter((n) => !n.snoozeUntil || new Date(n.snoozeUntil).getTime() <= now)
-    .filter((n) => !pausedKinds[n.kind] || new Date(pausedKinds[n.kind]!).getTime() <= now)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
+  return (
+    nudges
+      .filter((n) => !n.snoozeUntil || new Date(n.snoozeUntil).getTime() <= now)
+      .filter((n) => !pausedKinds[n.kind] || new Date(pausedKinds[n.kind]!).getTime() <= now)
+      .sort((a, b) => b.score - a.score)
+      // Variety: at most three of one kind, so one noisy rule can't fill the card.
+      .filter(
+        (
+          (counts) => (n: T) =>
+            (counts.set(n.kind, (counts.get(n.kind) ?? 0) + 1).get(n.kind) ?? 0) <= maxPerKind
+        )(new Map<string, number>()),
+      )
+      .slice(0, limit)
+  );
 }

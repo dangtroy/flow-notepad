@@ -97,6 +97,24 @@ describe("Smart result normalisation", () => {
     expect(text).toContain("https://gimmeradio.monopile.com/order/view/8371681");
   });
 
+  it("doesn't re-append a time that became a due date", () => {
+    const notes = normalizeSmartNotes(
+      {
+        notes: [
+          {
+            text: "Check GIMME restock with Adam.",
+            is_task: true,
+            due_at: "2026-12-04T15:00:00-08:00",
+          },
+          { text: "BINI merch looks good." },
+        ],
+      },
+      "gimme restock check w adam fri 3pm. bini merch looks good",
+      now,
+    );
+    expect(notes[1]!.text).toBe("BINI merch looks good.");
+  });
+
   it("caps the number of notes", () => {
     const many = { notes: Array.from({ length: 20 }, (_, i) => ({ text: `n${i}` })) };
     expect(normalizeSmartNotes(many, "x", now).length).toBeLessThanOrEqual(8);

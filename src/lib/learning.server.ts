@@ -94,8 +94,10 @@ export async function backfillEmbeddings(
     try {
       await embedMessage(admin, userId, row.id);
       done += 1;
-    } catch {
-      break; // Rate limited or model unavailable: try again tomorrow.
+    } catch (error) {
+      // A rate limit stops the batch (the next run picks up); any other
+      // failure skips just this note so it can't block the rest.
+      if (String(error).includes("429")) break;
     }
   }
   return done;
@@ -178,7 +180,9 @@ export async function foldFeedback(admin: Loose, userId: string): Promise<{ proc
   const touched = [
     ...new Set(feedback.filter((f) => f.kind === "tag_added" && f.tag_id).map((f) => f.tag_id!)),
   ];
-  for (const tagId of touched.slice(0, 20)) {
+  // Each client costs about 6 requests; 5 per run keeps the call under the
+  // Worker's limit of 50. Any others are re-learned the next time they're tagged.
+  for (const tagId of touched.slice(0, 5)) {
     const { data: tag } = await admin
       .from("tags")
       .select("id, name, conversation_id")

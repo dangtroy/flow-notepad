@@ -4,38 +4,24 @@ import { backfillEmbeddings, foldFeedback } from "./learning.server";
 
 type Loose = SupabaseClient;
 
-export type NightlyReport = {
-  users: number;
-  corrections: number;
-  embedded: number;
-  nudges: number;
-};
+export type NightlyTask = "fold" | "embed" | "nudges";
 
-/** Extra per-user steps added by later phases (nudge scans). */
+/** Extra per-user steps registered by later phases (the nudge scan). */
 const steps: Array<(admin: Loose, userId: string) => Promise<number>> = [];
 export function addNightlyStep(step: (admin: Loose, userId: string) => Promise<number>) {
   steps.push(step);
 }
 
 /**
- * The daily job: for each user, fold corrections into memory, embed notes
- * that have no vector yet, then run any extra steps (nudges). Capped per user
- * so one run stays well inside Worker limits.
+ * One unit of background work for one user. Supabase's scheduler calls this
+ * once per user and task, so each call stays inside the Worker's limit of 50
+ * outgoing requests (Cloudflare's free plan): embeddings go 10 notes at a
+ * time, every half hour, until all notes have one.
  */
-export async function runNightly(admin: Loose): Promise<NightlyReport> {
-  const { data } = await admin.from("user_preferences").select("user_id");
-  const userIds = [
-    ...new Set(((data ?? []) as Array<{ user_id: string }>).map((row) => row.user_id)),
-  ];
-  const report: NightlyReport = { users: userIds.length, corrections: 0, embedded: 0, nudges: 0 };
-  for (const userId of userIds) {
-    try {
-      report.corrections += (await foldFeedback(admin, userId)).processed;
-      report.embedded += await backfillEmbeddings(admin, userId, 40);
-      for (const step of steps) report.nudges += await step(admin, userId);
-    } catch (error) {
-      console.error("[nightly] user failed", userId, error);
-    }
-  }
-  return report;
+export async function runTask(admin: Loose, userId: string, task: NightlyTask): Promise<number> {
+  if (task === "fold") return (await foldFeedback(admin, userId)).processed;
+  if (task === "embed") return backfillEmbeddings(admin, userId, 10);
+  let created = 0;
+  for (const step of steps) created += await step(admin, userId);
+  return created;
 }
