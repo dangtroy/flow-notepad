@@ -5,7 +5,8 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
  * your place. One tiny context so the sidebar (and the legacy /settings link)
  * can open it from anywhere in the shell.
  */
-export type SettingsSection = "notepads" | "tags" | "groups" | "memory" | "appearance" | "data";
+export type SettingsSection =
+  "notepads" | "tags" | "groups" | "memory" | "shortcuts" | "appearance" | "data";
 
 type SettingsDialogValue = {
   open: boolean;

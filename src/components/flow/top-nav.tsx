@@ -1,5 +1,4 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { PanelLeft, Search, Settings } from "lucide-react";
 
 import { FlowLogo } from "@/components/flow/flow-logo";
@@ -16,30 +15,6 @@ const VIEWS = [
 /** Any page with a note box listens for this; "N" sends it. */
 export const FOCUS_COMPOSER_EVENT = "flow:focus-composer";
 
-function isTyping(target: EventTarget | null) {
-  const element = target as HTMLElement | null;
-  if (!element) return false;
-  return (
-    element.isContentEditable ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName) ||
-    Boolean(element.closest("[contenteditable='true'], [role='dialog']"))
-  );
-}
-
-/** N focuses the note box from anywhere that isn't already a text field. */
-function useComposerShortcut() {
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key.toLowerCase() !== "n" || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTyping(event.target)) return;
-      event.preventDefault();
-      window.dispatchEvent(new CustomEvent(FOCUS_COMPOSER_EVENT));
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
-}
-
 /**
  * The three views, search and settings. On Stream (phones) a menu button opens
  * the sidebar drawer.
@@ -51,7 +26,6 @@ export function TopNav({
   onOpenSearch: () => void;
   onOpenDrawer?: () => void;
 }) {
-  useComposerShortcut();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { openSettings } = useSettingsDialog();
   const onStream = pathname.startsWith("/stream");

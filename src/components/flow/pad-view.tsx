@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   Pencil,
+  Sparkles,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -16,9 +17,19 @@ import { toast } from "sonner";
 
 import { LinkCard } from "@/components/flow/link-card";
 import { MaskedText } from "@/components/flow/masked-text";
+import { openAskFlow } from "@/components/flow/ask-flow";
 import { NudgeList } from "@/components/flow/nudge-list";
+import { Keys } from "@/components/flow/settings/shortcuts-section";
+import { isMac, useShortcutBindings } from "@/lib/use-shortcuts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { getTasks, setMessageCompletion } from "@/lib/flow.functions";
+import { Link } from "@tanstack/react-router";
+import {
+  getPinnedMessages,
+  getReminders,
+  getTasks,
+  setMessageCompletion,
+} from "@/lib/flow.functions";
+import type { FlowMessage } from "@/lib/flow.server";
 import type { FlowTag } from "@/lib/flow.server";
 import { formatDue } from "@/lib/outline";
 import { usePadWorking } from "@/lib/pad-activity";
@@ -164,6 +175,14 @@ export function PadView() {
   const changed = useChangedIds(items);
 
   const show = (id: PadPanel) => !prefs.isHidden(id);
+  const tidy = refresh.mutate;
+
+  // The "Tidy up" shortcut.
+  useEffect(() => {
+    const onTidy = () => tidy();
+    window.addEventListener("flow:pad-tidy", onTidy);
+    return () => window.removeEventListener("flow:pad-tidy", onTidy);
+  }, [tidy]);
 
   return (
     <div className="flex w-full flex-col gap-5">
@@ -223,6 +242,11 @@ export function PadView() {
         )}
       </header>
 
+      <AskBar
+        clientName={filter ? (tagsById.get(filter)?.name ?? null) : null}
+        onAsk={() => openAskFlow({ tagId: filter })}
+      />
+
       {pad.isPending ? (
         <p className="font-mono text-micro text-ai-muted">loading…</p>
       ) : isEmpty ? (
@@ -267,7 +291,11 @@ export function PadView() {
             </Section>
           )}
 
+          {show("reminders") && <RemindersSection notepadId={notepadId} />}
+
           {show("loops") && <LoopsSection tasks={loops} taskTagIds={taskTagIds} />}
+
+          {show("pinned") && <PinnedSection notepadId={notepadId} />}
 
           {ORDER.filter((section) => show(section)).map((section) => (
             <ListSectionView
@@ -1048,5 +1076,113 @@ function SavedLinks({ notepadId }: { notepadId: string | null }) {
         ))}
       </div>
     </Section>
+  );
+}
+
+/** Looks like a search box; opens Ask Flow, scoped to the client being viewed. */
+function AskBar({ clientName, onAsk }: { clientName: string | null; onAsk: () => void }) {
+  const { bindings } = useShortcutBindings();
+  const mac = useMemo(() => isMac(), []);
+  return (
+    <button
+      type="button"
+      onClick={onAsk}
+      className="flex h-11 w-full items-center gap-2.5 rounded-xl border border-border bg-surface/60 px-3.5 text-left text-[14px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+    >
+      <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+      <span className="min-w-0 flex-1 truncate">
+        {clientName ? `Ask Flow about ${clientName}…` : "Ask Flow about your notes…"}
+      </span>
+      {bindings["ask"] && (
+        <span className="hidden sm:inline-flex">
+          <Keys binding={bindings["ask"]} mac={mac} />
+        </span>
+      )}
+    </button>
+  );
+}
+
+function shortWhen(iso: string) {
+  const date = new Date(iso);
+  const today = new Date();
+  const sameDay = date.toDateString() === today.toDateString();
+  const tomorrow = new Date(today.getTime() + 86_400_000).toDateString() === date.toDateString();
+  const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  if (sameDay) return time;
+  if (tomorrow) return `tmrw ${time}`;
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+/** Upcoming and overdue reminders; the full list lives in Stream → Tasks → Reminders. */
+function RemindersSection({ notepadId }: { notepadId: string | null }) {
+  const fetchReminders = useServerFn(getReminders);
+  const reminders = useQuery({
+    queryKey: ["reminders-all", notepadId ?? "none"],
+    queryFn: () => fetchReminders({ data: { notepadId } }),
+    enabled: Boolean(notepadId),
+  });
+  const list = ((reminders.data?.messages ?? []) as FlowMessage[]).filter(
+    (m) => m.remind_at && !m.is_completed,
+  );
+  if (!list.length) return null;
+  return (
+    <Section
+      panel="reminders"
+      title="Reminders"
+      count={list.length}
+      action={<OpenLink view="reminders" />}
+    >
+      {list.slice(0, 5).map((message) => {
+        const late = new Date(message.remind_at!).getTime() < Date.now();
+        return (
+          <div key={message.id} className="flex min-h-11 items-start gap-2.5 py-1.5 sm:min-h-0">
+            <span
+              className={`w-16 shrink-0 pt-0.5 font-mono text-micro tabular-nums ${late ? "text-destructive" : "text-ai-muted"}`}
+            >
+              {shortWhen(message.remind_at!)}
+            </span>
+            <span className="min-w-0 flex-1 text-[13.5px] leading-snug text-foreground">
+              <MaskedText text={message.content} />
+            </span>
+          </div>
+        );
+      })}
+    </Section>
+  );
+}
+
+/** Notes you pinned to keep in view; the rest of Saved lives in Stream → Saved. */
+function PinnedSection({ notepadId }: { notepadId: string | null }) {
+  const fetchPinned = useServerFn(getPinnedMessages);
+  const pinned = useQuery({
+    queryKey: ["pinned", notepadId ?? "none"],
+    queryFn: () => fetchPinned({ data: { notepadId } }),
+    enabled: Boolean(notepadId),
+  });
+  const list = (pinned.data?.messages ?? []) as FlowMessage[];
+  if (!list.length) return null;
+  return (
+    <Section panel="pinned" title="Pinned" count={list.length} action={<OpenLink view="pinned" />}>
+      {list.slice(0, 5).map((message) => (
+        <div key={message.id} className="flex items-start gap-2.5 py-1.5">
+          <span aria-hidden className="mt-[8px] h-1 w-1 shrink-0 rounded-full bg-primary" />
+          <span className="line-clamp-2 min-w-0 flex-1 text-[13.5px] leading-snug text-foreground">
+            <MaskedText text={message.content} />
+          </span>
+        </div>
+      ))}
+    </Section>
+  );
+}
+
+function OpenLink({ view }: { view: "reminders" | "pinned" }) {
+  return (
+    <Link
+      to="/stream"
+      search={{ view }}
+      className="font-mono text-micro text-ai-muted hover:text-foreground"
+    >
+      see all
+    </Link>
   );
 }

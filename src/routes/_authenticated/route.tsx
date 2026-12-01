@@ -1,13 +1,21 @@
-import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
-import { useState } from "react";
+import {
+  createFileRoute,
+  Outlet,
+  redirect,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
+import { ASK_EVENT, AskFlowDialog, type AskDetail } from "@/components/flow/ask-flow";
 import { CommandMenu, useCommandMenu } from "@/components/flow/command-menu";
 import { SidebarBody } from "@/components/flow/sidebar";
 import { SettingsDialog } from "@/components/flow/settings/settings-dialog";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { TopNav } from "@/components/flow/top-nav";
+import { FOCUS_COMPOSER_EVENT, TopNav } from "@/components/flow/top-nav";
 import { NotepadProvider } from "@/lib/use-notepad";
-import { SettingsDialogProvider } from "@/lib/use-settings-dialog";
+import { SettingsDialogProvider, useSettingsDialog } from "@/lib/use-settings-dialog";
+import { useGlobalShortcuts } from "@/lib/use-shortcuts";
 import { supabase } from "@/integrations/supabase/client";
 import { takePostAuthPath } from "@/lib/desktop";
 
@@ -27,6 +35,10 @@ export const Route = createFileRoute("/_authenticated")({
 function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const commandMenu = useCommandMenu();
+  const [ask, setAsk] = useState<{ open: boolean; detail: AskDetail }>({
+    open: false,
+    detail: {},
+  });
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   // The sidebar (views + tags) belongs to the Stream; Today and Clients are full width.
   const onStream = pathname.startsWith("/stream");
@@ -36,6 +48,15 @@ function AppShell() {
       <SettingsDialogProvider>
         <CommandMenu open={commandMenu.open} onOpenChange={commandMenu.setOpen} />
         <SettingsDialog />
+        <AppShortcuts
+          onToggleSearch={() => commandMenu.setOpen((value) => !value)}
+          onAsk={(detail) => setAsk({ open: true, detail })}
+        />
+        <AskFlowDialog
+          open={ask.open}
+          onOpenChange={(open) => setAsk((current) => ({ ...current, open }))}
+          initial={ask.detail}
+        />
         <div className="flex h-dvh flex-col overflow-hidden bg-background">
           <TopNav
             onOpenSearch={() => commandMenu.setOpen(true)}
@@ -67,4 +88,51 @@ function AppShell() {
       </SettingsDialogProvider>
     </NotepadProvider>
   );
+}
+
+/**
+ * Every keyboard shortcut in one place. Keys come from Settings → Shortcuts;
+ * this only says what each action does.
+ */
+function AppShortcuts({
+  onToggleSearch,
+  onAsk,
+}: {
+  onToggleSearch: () => void;
+  onAsk: (detail: AskDetail) => void;
+}) {
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { openSettings } = useSettingsDialog();
+
+  // Ask Flow can also be opened by buttons (the pad's ask bar) with a client in scope.
+  useEffect(() => {
+    function onOpen(event: Event) {
+      onAsk((event as CustomEvent<AskDetail>).detail ?? {});
+    }
+    window.addEventListener(ASK_EVENT, onOpen);
+    return () => window.removeEventListener(ASK_EVENT, onOpen);
+  }, [onAsk]);
+
+  useGlobalShortcuts({
+    "new-note": () => {
+      const focus = () => window.dispatchEvent(new CustomEvent(FOCUS_COMPOSER_EVENT));
+      if (pathname === "/" || pathname.startsWith("/stream")) focus();
+      else void navigate({ to: "/" }).then(() => setTimeout(focus, 150));
+    },
+    ask: () => onAsk({}),
+    search: onToggleSearch,
+    "go-pad": () => void navigate({ to: "/" }),
+    "go-clients": () => void navigate({ to: "/clients" }),
+    "go-stream": () => void navigate({ to: "/stream" }),
+    "go-tasks": () => void navigate({ to: "/stream", search: { view: "tasks" } }),
+    "go-reminders": () => void navigate({ to: "/stream", search: { view: "reminders" } }),
+    "go-pinned": () => void navigate({ to: "/stream", search: { view: "pinned" } }),
+    "pad-tidy": () => {
+      if (pathname === "/") window.dispatchEvent(new CustomEvent("flow:pad-tidy"));
+    },
+    settings: () => openSettings(),
+    shortcuts: () => openSettings("shortcuts"),
+  });
+  return null;
 }

@@ -175,19 +175,8 @@ export function CommandMenu({
   );
 }
 
-/** ⌘K from anywhere, without every view wiring up its own listener. */
+/** Open state for search & commands; the key that opens it lives in the shortcut settings. */
 export function useCommandMenu() {
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
-      event.preventDefault();
-      setOpen((value) => !value);
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
-
   return { open, setOpen };
 }
