@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { Composer, type CleanupMeta } from "@/components/flow/composer";
 import { PadView } from "@/components/flow/pad-view";
@@ -36,6 +36,21 @@ function timeLabel(iso: string) {
     : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+const WIDE = "(min-width: 1024px)";
+
+/** True on screens wide enough for the side-by-side layout (Tailwind's lg). */
+function useWide() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(WIDE);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => true,
+  );
+}
+
 /**
  * Home: write on the left, watch the pad update on the right. On phones the
  * pad fills the screen and the note box is pinned to the bottom.
@@ -50,6 +65,8 @@ function HomePage() {
       " ",
     )[0] || (user?.email ?? "").split("@")[0];
   const sendNote = useSendNote();
+  // Only one note box at a time: two editors would fight over the saved draft.
+  const wide = useWide();
   const onSend = (html: string, cleanup: CleanupMeta, tagIds: string[], remindAt: string | null) =>
     void sendNote(html, cleanup, { tagIds, remindAt });
 
@@ -74,7 +91,7 @@ function HomePage() {
             </h1>
             <p className="font-mono text-micro text-ai-muted">{dateLine}</p>
           </header>
-          <Composer variant="inline" onSend={onSend} />
+          {wide && <Composer variant="inline" onSend={onSend} />}
           <RecentNotes notepadId={notepadId} />
         </div>
       </aside>
@@ -85,9 +102,11 @@ function HomePage() {
         </div>
       </main>
 
-      <div className="lg:hidden">
-        <Composer onSend={onSend} />
-      </div>
+      {!wide && (
+        <div className="lg:hidden">
+          <Composer onSend={onSend} />
+        </div>
+      )}
     </div>
   );
 }

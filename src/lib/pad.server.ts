@@ -181,6 +181,7 @@ const SECTION_GUIDE = `Sections you maintain:
 const RULES = `Rules:
 - Short lines in the person's own terms. Never invent facts, names, dates or numbers.
 - Don't add a line that repeats an existing one: update that line instead.
+- Don't add a question or idea that an open task already covers (see "open_tasks"): the task is enough.
 - Resolve a question only when the notes answer it; resolve any line that is clearly finished or no longer true.
 - Never re-add anything from "dismissed": the person removed those.
 - Tag lines only with names from "tags" (usually the client or store it is about).
