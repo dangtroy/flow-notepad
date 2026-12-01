@@ -8,8 +8,7 @@ import { useSettingsDialog } from "@/lib/use-settings-dialog";
 import { cn } from "@/lib/utils";
 
 const VIEWS = [
-  { to: "/", label: "Today" },
-  { to: "/pad", label: "Pad" },
+  { to: "/", label: "Pad" },
   { to: "/clients", label: "Clients" },
   { to: "/stream", label: "Stream" },
 ] as const;
@@ -73,7 +72,7 @@ export function TopNav({
         {/* On Stream the sidebar already carries the logo. */}
         <Link
           to="/"
-          aria-label="Today"
+          aria-label="Pad"
           className={cn("hidden shrink-0 sm:block", onStream && "md:hidden")}
         >
           <FlowLogo className="h-5" />

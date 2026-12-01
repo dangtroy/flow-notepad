@@ -39,6 +39,7 @@ import { tagIdsFrom, type FilterMode } from "@/lib/tag-filter";
 import { useAppearance } from "@/lib/use-appearance";
 import { referenceKey, tagsKey, useReferenceNotes } from "@/lib/use-tags";
 import { useActiveNotepadId } from "@/lib/use-notepad";
+import { padWorkEnd, padWorkStart } from "@/lib/pad-activity";
 import { usePadAfterSave } from "@/lib/use-pad-sync";
 import { useIsTouch } from "@/lib/use-touch";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -441,6 +442,7 @@ function FlowPage() {
   );
 
   async function organizeInBackground(id: string) {
+    padWorkStart(id);
     try {
       const { message } = await organize({ data: { id } });
       if (message) patchMessage(id, message);
@@ -450,6 +452,7 @@ function FlowPage() {
     } catch {
       // Organizing is optional: the thought is already saved and fully usable.
       patchMessage(id, { ai_status: "failed" });
+      padWorkEnd(id);
     }
   }
 

@@ -12,6 +12,7 @@ import {
   setTaskDue,
 } from "./flow.functions";
 import { useActiveNotepadId } from "./use-notepad";
+import { padWorkStart } from "./pad-activity";
 import { usePadAfterSave } from "./use-pad-sync";
 import { tagsKey } from "./use-tags";
 
@@ -65,6 +66,7 @@ export function useSendNote() {
             cleanedHtml: cleanup?.cleanedHtml ?? null,
           },
         });
+        padWorkStart(saved.id);
         const tagIds = [...(extras.tagIds ?? [])];
         if (extras.taskTagId && !tagIds.includes(extras.taskTagId)) tagIds.push(extras.taskTagId);
         for (const tagId of tagIds) {

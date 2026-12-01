@@ -1,19 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
-import { Check } from "lucide-react";
-import { toast } from "sonner";
 
-import { Composer } from "@/components/flow/composer";
-import { LinkCard } from "@/components/flow/link-card";
+import { Composer, type CleanupMeta } from "@/components/flow/composer";
+import { PadView } from "@/components/flow/pad-view";
 import { MaskedText } from "@/components/flow/masked-text";
-import { NudgeList } from "@/components/flow/nudge-list";
-import { getStreamPage, getTasks, setMessageCompletion } from "@/lib/flow.functions";
+import { getStreamPage } from "@/lib/flow.functions";
 import type { FlowMessage } from "@/lib/flow.server";
-import type { FlowTask } from "@/lib/tasks.server";
-import { getUnreadLinks } from "@/lib/views.functions";
-import { formatDue } from "@/lib/outline";
 import { tagAccent } from "@/lib/tag-colors";
 import { useActiveNotepadId } from "@/lib/use-notepad";
 import { useSendNote } from "@/lib/use-send-note";
@@ -21,8 +15,8 @@ import { useTaskTagIds } from "@/lib/use-tags";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/")({
-  head: () => ({ meta: [{ title: "Today — Flow" }] }),
-  component: TodayPage,
+  head: () => ({ meta: [{ title: "Pad — Flow" }] }),
+  component: HomePage,
 });
 
 function greeting(now = new Date()) {
@@ -31,12 +25,6 @@ function greeting(now = new Date()) {
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
   return "Good evening";
-}
-
-function endOfToday() {
-  const date = new Date();
-  date.setHours(23, 59, 59, 999);
-  return date.getTime();
 }
 
 function timeLabel(iso: string) {
@@ -48,8 +36,11 @@ function timeLabel(iso: string) {
     : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-/** Landing page: write first, then what needs you, then what you wrote lately. */
-function TodayPage() {
+/**
+ * Home: write on the left, watch the pad update on the right. On phones the
+ * pad fills the screen and the note box is pinned to the bottom.
+ */
+function HomePage() {
   const notepadId = useActiveNotepadId();
   const { user } = Route.useRouteContext() as {
     user: { email?: string; user_metadata?: Record<string, unknown> };
@@ -59,6 +50,8 @@ function TodayPage() {
       " ",
     )[0] || (user?.email ?? "").split("@")[0];
   const sendNote = useSendNote();
+  const onSend = (html: string, cleanup: CleanupMeta, tagIds: string[], remindAt: string | null) =>
+    void sendNote(html, cleanup, { tagIds, remindAt });
 
   const now = new Date();
   const dateLine = now.toLocaleDateString(undefined, {
@@ -68,190 +61,34 @@ function TodayPage() {
   });
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-8 px-4 pb-16 pt-8 sm:pt-12">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-[26px] font-semibold tracking-tight text-foreground">
-            {greeting(now)}
-            {firstName ? `, ${firstName}` : ""}
-          </h1>
-          <p className="font-mono text-micro text-ai-muted">{dateLine}</p>
-        </header>
-
-        <div>
-          <Composer
-            variant="inline"
-            onSend={(html, cleanup, tagIds, remindAt) =>
-              void sendNote(html, cleanup, { tagIds, remindAt })
-            }
-          />
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <aside
+        aria-label="Write"
+        className="hidden min-h-0 w-[42%] max-w-[560px] shrink-0 flex-col overflow-y-auto border-r border-border/70 lg:flex"
+      >
+        <div className="flex flex-col gap-6 px-6 pb-12 pt-10 xl:px-8">
+          <header className="flex flex-col gap-1">
+            <h1 className="text-[22px] font-semibold tracking-tight text-foreground">
+              {greeting(now)}
+              {firstName ? `, ${firstName}` : ""}
+            </h1>
+            <p className="font-mono text-micro text-ai-muted">{dateLine}</p>
+          </header>
+          <Composer variant="inline" onSend={onSend} />
+          <RecentNotes notepadId={notepadId} />
         </div>
+      </aside>
 
-        <section aria-label="Needs you" className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <DueTodayCard notepadId={notepadId} />
-          <FlowNoticedCard />
-          <SavedLinksCard notepadId={notepadId} />
-        </section>
+      <main className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-[760px] px-4 pb-16 pt-8 sm:pt-10 lg:px-8">
+          <PadView />
+        </div>
+      </main>
 
-        <RecentNotes notepadId={notepadId} />
+      <div className="lg:hidden">
+        <Composer onSend={onSend} />
       </div>
     </div>
-  );
-}
-
-function Card({
-  title,
-  count,
-  children,
-  action,
-}: {
-  title: string;
-  count?: number;
-  children: React.ReactNode;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col rounded-xl border border-border bg-surface p-3.5">
-      <div className="mb-2 flex items-center gap-2">
-        <h2 className="text-[13px] font-medium text-foreground">{title}</h2>
-        {typeof count === "number" && (
-          <span className="font-mono text-micro tabular-nums text-ai-muted">{count}</span>
-        )}
-        <span className="ml-auto">{action}</span>
-      </div>
-      <div className="flex min-w-0 flex-col">{children}</div>
-    </div>
-  );
-}
-
-function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="py-2 font-mono text-micro text-ai-muted">{children}</p>;
-}
-
-function DueTodayCard({ notepadId }: { notepadId: string | null }) {
-  const queryClient = useQueryClient();
-  const fetchTasks = useServerFn(getTasks);
-  const complete = useServerFn(setMessageCompletion);
-  const tasks = useQuery({
-    queryKey: ["tasks", notepadId ?? "none"] as const,
-    queryFn: () => fetchTasks({ data: { notepadId } }),
-    enabled: Boolean(notepadId),
-  });
-  const cutoff = endOfToday();
-  const due = (tasks.data?.tasks ?? [])
-    .filter(
-      (task) => !task.is_completed && task.due_at && new Date(task.due_at).getTime() <= cutoff,
-    )
-    .sort((a, b) => (a.due_at ?? "").localeCompare(b.due_at ?? ""));
-
-  async function toggle(task: FlowTask) {
-    queryClient.setQueryData<{ tasks: FlowTask[] }>(["tasks", notepadId ?? "none"], (current) =>
-      current
-        ? {
-            ...current,
-            tasks: current.tasks.map((t) => (t.id === task.id ? { ...t, is_completed: true } : t)),
-          }
-        : current,
-    );
-    try {
-      await complete({ data: { id: task.id, completed: true } });
-      toast("Done", {
-        action: {
-          label: "Undo",
-          onClick: () => {
-            void complete({ data: { id: task.id, completed: false } }).then(() =>
-              queryClient.invalidateQueries({ queryKey: ["tasks"] }),
-            );
-          },
-        },
-      });
-    } catch {
-      toast.error("Couldn't update that task");
-    }
-    void queryClient.invalidateQueries({ queryKey: ["tasks"] });
-    void queryClient.invalidateQueries({ queryKey: ["stream"] });
-  }
-
-  return (
-    <Card
-      title="Due today"
-      count={due.length}
-      action={
-        <Link
-          to="/stream"
-          search={{ view: "tasks" }}
-          className="font-mono text-micro text-ai-muted hover:text-foreground"
-        >
-          all tasks
-        </Link>
-      }
-    >
-      {tasks.isPending ? (
-        <Empty>loading…</Empty>
-      ) : due.length === 0 ? (
-        <Empty>nothing due today</Empty>
-      ) : (
-        due.slice(0, 6).map((task) => {
-          const overdue = new Date(task.due_at!).getTime() < Date.now() - 12 * 3600_000;
-          return (
-            <div key={task.id} className="flex min-h-11 items-start gap-2.5 py-1.5 sm:min-h-0">
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={false}
-                aria-label={`Mark "${task.label ?? task.content}" done`}
-                onClick={() => void toggle(task)}
-                className="mt-[3px] inline-flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-[4px] border border-muted-foreground/50 text-transparent transition-colors hover:border-foreground hover:text-muted-foreground/60 max-sm:h-5 max-sm:w-5"
-              >
-                <Check className="h-2.5 w-2.5 [stroke-width:2.4]" />
-              </button>
-              <span className="min-w-0 flex-1 text-[13.5px] leading-snug text-foreground">
-                <MaskedText text={task.label ?? task.content} />
-              </span>
-              {/* Plain string, not cn(): tailwind-merge would drop the size class. */}
-              <span
-                className={`shrink-0 pt-0.5 font-mono text-micro tabular-nums ${overdue ? "text-destructive" : "text-ai-muted"}`}
-              >
-                {formatDue(task.due_at!, task.due_is_fuzzy)}
-              </span>
-            </div>
-          );
-        })
-      )}
-    </Card>
-  );
-}
-
-function FlowNoticedCard() {
-  return (
-    <Card title="Flow noticed">
-      <NudgeList limit={5} />
-    </Card>
-  );
-}
-
-function SavedLinksCard({ notepadId }: { notepadId: string | null }) {
-  const fetchLinks = useServerFn(getUnreadLinks);
-  const links = useQuery({
-    queryKey: ["today", "links", notepadId ?? "none"],
-    queryFn: () => fetchLinks({ data: { notepadId } }),
-    enabled: Boolean(notepadId),
-  });
-  const list = links.data?.links ?? [];
-  return (
-    <Card title="Saved links" count={list.length}>
-      {links.isPending ? (
-        <Empty>loading…</Empty>
-      ) : list.length === 0 ? (
-        <Empty>no unread links</Empty>
-      ) : (
-        <div className="flex flex-col gap-1.5">
-          {list.slice(0, 4).map((link) => (
-            <LinkCard key={link.id} url={link.url} messageId={link.id} compact bare />
-          ))}
-        </div>
-      )}
-    </Card>
   );
 }
 
@@ -394,4 +231,8 @@ function Chip({
       {children}
     </button>
   );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="py-2 font-mono text-micro text-ai-muted">{children}</p>;
 }
