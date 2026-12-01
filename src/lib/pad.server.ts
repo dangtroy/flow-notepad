@@ -175,7 +175,7 @@ const SECTION_GUIDE = `Sections you maintain:
 - questions: open decisions or unknowns the person still has to settle, written as a short question. Only when the notes clearly imply one.
 - ideas: possibilities and someday thoughts that are not concrete tasks. Tasks are tracked elsewhere: never add a task here.
 - reference: lasting facts worth finding later: order numbers, what a link is for, contacts, specs, prices, logins locations (never passwords). Keep identifiers exactly as written.
-- about: lasting facts about the person: the stores and clients they work on, colleagues and their roles, routines, preferences.
+- about: lasting facts about the person: which stores and clients they work on and what they do for each (the tags are mostly their clients), colleagues and their roles, routines, preferences. Keep this section filled: one line per client they clearly work on, plus people and routines.
 - now: 1 to 3 plain sentences on what matters right now, using open tasks (with due dates) and recent notes. No greetings, no hype.`;
 
 const RULES = `Rules:
@@ -477,7 +477,7 @@ export async function rebuildPad(
   const now = items.find((i) => i.section === "now");
 
   const raw = await askModel(
-    `You keep one person's living notepad organised from the quick notes they write. Read their recent notes (newest first) and bring the pad up to date: add what is missing, merge duplicates (update one line, resolve the other), resolve lines that are answered or stale, and rewrite "now". Cite the notes each new line comes from in "sources".\n\n${SECTION_GUIDE}\n\n${RULES}`,
+    `You keep one person's living notepad organised from the quick notes they write. Read their recent notes (newest first) and bring the pad up to date: add what is missing, merge duplicates (update one line, resolve the other), resolve lines that are answered or stale, and rewrite "now". Cite the notes each new line comes from in "sources". "clients" lists the tags they write about most: make sure "about" has one line for each client that has 2 or more notes and no line yet, saying what the person does for that client according to the notes.\n\n${SECTION_GUIDE}\n\n${RULES}`,
     {
       today: new Date().toISOString().slice(0, 10),
       pad: padForPrompt(items, tags.byId, itemIds),
@@ -485,6 +485,7 @@ export async function rebuildPad(
       open_tasks: tasks,
       dismissed,
       tags: [...tags.byId.values()],
+      clients: clientCounts(notes, tags.byId),
       notes: notes.map((n) => ({
         id: noteIds.toShort.get(n.id),
         date: n.created_at.slice(0, 10),
@@ -493,7 +494,7 @@ export async function rebuildPad(
       })),
     },
     "smart",
-    90_000,
+    45_000,
   );
   const changes = validatePadChanges(
     expandIds(raw, itemIds, noteIds),
@@ -506,6 +507,24 @@ export async function rebuildPad(
     kind: "rebuild",
     sourceMessageId: null,
   });
+}
+
+/** How many recent notes carry each tag, most first. */
+function clientCounts(
+  notes: Array<{ message_tags: Array<{ tag_id: string }> | null }>,
+  names: Map<string, string>,
+) {
+  const counts = new Map<string, number>();
+  for (const note of notes) {
+    for (const t of note.message_tags ?? []) {
+      const name = names.get(t.tag_id);
+      if (name && name.toLowerCase() !== "task") counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  }
+  return [...counts]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 20)
+    .map(([name, count]) => ({ name, notes: count }));
 }
 
 /** Reverses one change set: removes added lines, restores edited ones, reopens closed ones. */

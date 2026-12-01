@@ -155,7 +155,7 @@ function PadPage() {
                 )}
               </p>
             </div>
-            {!isEmpty && (
+            {!isEmpty && !pad.isPending && (
               <button
                 type="button"
                 onClick={() => refresh.mutate()}
