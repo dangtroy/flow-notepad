@@ -18,6 +18,7 @@ export type ShortcutAction = {
 
 export const SHORTCUT_ACTIONS: ShortcutAction[] = [
   { id: "new-note", label: "Write a note", group: "Write & ask", defaultBinding: "n" },
+  { id: "voice", label: "Record a voice note", group: "Write & ask", defaultBinding: "alt+v" },
   { id: "ask", label: "Ask Flow", group: "Write & ask", defaultBinding: "mod+j" },
   { id: "search", label: "Search & commands", group: "Write & ask", defaultBinding: "mod+k" },
   { id: "go-pad", label: "Pad", group: "Go to", defaultBinding: "g p" },

@@ -17,7 +17,11 @@ const [appPath] = await packager({
   appBundleId: "app.lovable.flow-notepad",
   protocols: [{ name: "Flow", schemes: ["flow-notepad"] }],
   // Menu-bar app: never shows in the Dock, even for a moment at launch.
-  extendInfo: { LSUIElement: true },
+  extendInfo: {
+    LSUIElement: true,
+    // macOS asks before the app can use the microphone (voice notes).
+    NSMicrophoneUsageDescription: "Flow uses the microphone to turn voice notes into text.",
+  },
   ignore: [
     /^\/(?!electron(\/|$)|package\.json$)/,
     /^\/electron\/(build\.sh|share\.sh|package\.mjs|icon\.icns)$/,

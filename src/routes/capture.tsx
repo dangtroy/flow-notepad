@@ -9,6 +9,8 @@ import { organizeMessageFn, sendMessage } from "@/lib/flow.functions";
 import { usePadAfterSave } from "@/lib/use-pad-sync";
 import { textToHtml } from "@/lib/rich-text";
 import { useIsTouch } from "@/lib/use-touch";
+import { useGlobalShortcuts } from "@/lib/use-shortcuts";
+import { VoiceButton, VOICE_EVENT } from "@/components/flow/voice-button";
 
 const DRAFT_KEY = "flow:capture:draft";
 const ACTIVE_NOTEPAD_KEY = "flow.activeNotepad";
@@ -125,6 +127,9 @@ function CapturePage() {
     void save();
   }
 
+  // The voice shortcut works here too, on whatever key it's set to.
+  useGlobalShortcuts({ voice: () => window.dispatchEvent(new CustomEvent(VOICE_EVENT)) });
+
   const canSave = text.trim().length > 0 && status !== "saving";
 
   return (
@@ -158,6 +163,12 @@ function CapturePage() {
           )}
         </p>
         <div className="flex shrink-0 items-center gap-3 [-webkit-app-region:no-drag]">
+          <VoiceButton
+            onText={(spoken) => {
+              handleChange(text.trim() ? `${text.trimEnd()} ${spoken}` : spoken);
+              setTimeout(focusInput, 0);
+            }}
+          />
           {desktop ? (
             <button
               type="button"

@@ -13,6 +13,7 @@ import { SidebarBody } from "@/components/flow/sidebar";
 import { SettingsDialog } from "@/components/flow/settings/settings-dialog";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { FOCUS_COMPOSER_EVENT, TopNav } from "@/components/flow/top-nav";
+import { VOICE_EVENT } from "@/components/flow/voice-button";
 import { NotepadProvider } from "@/lib/use-notepad";
 import { SettingsDialogProvider, useSettingsDialog } from "@/lib/use-settings-dialog";
 import { useGlobalShortcuts } from "@/lib/use-shortcuts";
@@ -119,6 +120,11 @@ function AppShortcuts({
       const focus = () => window.dispatchEvent(new CustomEvent(FOCUS_COMPOSER_EVENT));
       if (pathname === "/" || pathname.startsWith("/stream")) focus();
       else void navigate({ to: "/" }).then(() => setTimeout(focus, 150));
+    },
+    voice: () => {
+      const record = () => window.dispatchEvent(new CustomEvent(VOICE_EVENT));
+      if (pathname === "/" || pathname.startsWith("/stream")) record();
+      else void navigate({ to: "/" }).then(() => setTimeout(record, 300));
     },
     ask: () => onAsk({}),
     search: onToggleSearch,

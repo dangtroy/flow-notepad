@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUp, ImagePlus, Plus, Sparkles, Type, X } from "lucide-react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { FOCUS_COMPOSER_EVENT } from "./top-nav";
+import { VoiceButton } from "./voice-button";
 import {
   CLEANUP_MODES,
   liveClientHint,
@@ -185,6 +186,24 @@ export function Composer({
     window.addEventListener(FOCUS_COMPOSER_EVENT, focus);
     return () => window.removeEventListener(FOCUS_COMPOSER_EVENT, focus);
   }, [editor]);
+
+  // A voice note's text lands at the end of whatever is already written.
+  const insertSpoken = useCallback(
+    (spoken: string) => {
+      if (!editor) return;
+      const html = spoken
+        .split(/\n{2,}/)
+        .map(
+          (para) =>
+            `<p>${para.trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`,
+        )
+        .join("");
+      if (editor.isEmpty) editor.commands.setContent(html, { emitUpdate: true });
+      else editor.chain().focus("end").insertContent(html).run();
+      editor.commands.focus("end");
+    },
+    [editor],
+  );
 
   // Choosing Reply hands the cursor straight to the composer.
   const replyId = replyingTo?.id ?? null;
@@ -716,6 +735,7 @@ export function Composer({
               >
                 <ImagePlus className="h-3.5 w-3.5" />
               </button>
+              <VoiceButton onText={insertSpoken} />
               {hint.length > 0 && !smartPreview && (
                 <span
                   className="ml-1.5 truncate font-mono text-micro text-ai-muted"

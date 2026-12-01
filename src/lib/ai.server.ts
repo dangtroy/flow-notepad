@@ -125,3 +125,46 @@ export async function embedText(text: string): Promise<number[] | null> {
   const norm = Math.sqrt(cut.reduce((sum, v) => sum + v * v, 0)) || 1;
   return cut.map((v) => v / norm);
 }
+
+/** Largest recording accepted: Gemini takes up to 20 MB inline; 5 min of 16 kHz mono WAV is ~9.6 MB. */
+export const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
+
+/**
+ * Turns a short voice recording into text with Gemini's own API (it accepts
+ * audio directly). Needs your own AI_API_KEY; the Lovable gateway has no audio.
+ */
+export async function transcribeAudio(base64: string, mimeType: string): Promise<string> {
+  const key = process.env["AI_API_KEY"];
+  if (!key) throw new Error("Voice notes need your own Gemini key (AI_API_KEY)");
+  const model = process.env["AI_MODEL"] || DEFAULT_MODEL;
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: "POST",
+      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { inline_data: { mime_type: mimeType, data: base64 } },
+              {
+                text: "Transcribe this voice note. Write exactly what was said, in the speaker's words, with normal punctuation and paragraphs. Leave out filler sounds (um, uh) and false starts. Keep names, numbers, order numbers, amounts and dates exactly. If nothing is said, return an empty reply. Return only the transcript.",
+              },
+            ],
+          },
+        ],
+        generationConfig: { temperature: 0 },
+      }),
+      signal: AbortSignal.timeout(60_000),
+    },
+  );
+  if (!response.ok) throw new Error(`Transcription failed (${response.status})`);
+  const payload = (await response.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  return (payload.candidates?.[0]?.content?.parts ?? [])
+    .map((part) => part.text ?? "")
+    .join("")
+    .trim();
+}
