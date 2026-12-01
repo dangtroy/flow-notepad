@@ -176,7 +176,7 @@ const SECTION_GUIDE = `Sections you maintain:
 - ideas: possibilities and someday thoughts that are not concrete tasks. Tasks are tracked elsewhere: never add a task here.
 - reference: lasting facts worth finding later: order numbers, what a link is for, contacts, specs, prices, logins locations (never passwords). Keep identifiers exactly as written.
 - about: lasting facts about the person: which stores and clients they work on and what they do for each (the tags are mostly their clients), colleagues and their roles, routines, preferences. Keep this section filled: one line per client they clearly work on, plus people and routines.
-- now: 1 to 3 plain sentences on what matters right now, using open tasks (with due dates) and recent notes. No greetings, no hype.`;
+- now: one or two short plain sentences (under 35 words) on what matters most right now, using open tasks (with due dates) and recent notes. Name at most three things. No greetings, no hype.`;
 
 const RULES = `Rules:
 - Short lines in the person's own terms. Never invent facts, names, dates or numbers.

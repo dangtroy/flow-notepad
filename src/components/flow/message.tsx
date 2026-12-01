@@ -737,20 +737,6 @@ function MessageRowBase({
               />
             )}
 
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                event.currentTarget.blur();
-                onReply();
-              }}
-              aria-label="Reply"
-              title="Reply"
-              className={actionButton}
-            >
-              <Reply className={iconClass} />
-            </button>
-
             {/* Only an edited note has earlier versions to look at. */}
             {message.edited_at && (
               <HistoryPopover
@@ -758,50 +744,6 @@ function MessageRowBase({
                 onOpenChange={setHistoryOpen}
                 className={actionButton}
               />
-            )}
-
-            {onSetType && (
-              <Popover open={saveOpen} onOpenChange={setSaveOpen}>
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={(event) => event.stopPropagation()}
-                    aria-label="Save this"
-                    title="Save this"
-                    className={cn(actionButton, message.type === "pinned" && "text-primary")}
-                  >
-                    <BookmarkPlus className={iconClass} />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="end"
-                  onClick={(event) => event.stopPropagation()}
-                  className="w-44 p-1 text-[12.5px]"
-                >
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
-                    onClick={() => {
-                      setSaveOpen(false);
-                      onSetType(message.type === "pinned" ? "stream" : "pinned");
-                    }}
-                  >
-                    <Pin className="h-3.5 w-3.5" />
-                    {message.type === "pinned" ? "Unpin" : "Pin"}
-                  </button>
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
-                    onClick={() => {
-                      setSaveOpen(false);
-                      onSetType("reference");
-                    }}
-                  >
-                    <BookmarkPlus className="h-3.5 w-3.5" />
-                    {message.type === "pinned" ? "Move to Reference" : "Reference"}
-                  </button>
-                </PopoverContent>
-              </Popover>
             )}
 
             <ReminderPopover
@@ -838,8 +780,29 @@ function MessageRowBase({
               <DropdownMenuContent
                 align="end"
                 onClick={(event) => event.stopPropagation()}
-                className="w-44 text-[12.5px]"
+                className="w-48 text-[12.5px]"
               >
+                <DropdownMenuItem onSelect={() => onReply()}>
+                  <Reply className="h-3.5 w-3.5" />
+                  Reply
+                </DropdownMenuItem>
+                {onSetType && (
+                  <>
+                    <DropdownMenuItem
+                      onSelect={() => onSetType(message.type === "pinned" ? "stream" : "pinned")}
+                    >
+                      <Pin className="h-3.5 w-3.5" />
+                      {message.type === "pinned" ? "Unpin" : "Pin"}
+                    </DropdownMenuItem>
+                    {message.type !== "reference" && (
+                      <DropdownMenuItem onSelect={() => onSetType("reference")}>
+                        <BookmarkPlus className="h-3.5 w-3.5" />
+                        Save to Reference
+                      </DropdownMenuItem>
+                    )}
+                  </>
+                )}
+                <DropdownMenuSeparator />
                 {message.is_completed && (
                   <>
                     <DropdownMenuItem onSelect={() => onToggleComplete()}>

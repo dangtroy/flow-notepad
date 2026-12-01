@@ -569,9 +569,18 @@
       padding-inline: 0.5rem;
     }
 
+    .flow-row {
+      transition: background-color 140ms ease-out;
+    }
+
     .flow-row:hover,
     .flow-row-open {
-      background-color: color-mix(in oklab, var(--foreground) 3.5%, transparent);
+      background-color: color-mix(in oklab, var(--foreground) 2.5%, transparent);
+      transition-delay: 120ms;
+    }
+
+    .flow-row-open {
+      transition-delay: 0ms;
     }
   }
 
@@ -627,15 +636,25 @@
 
   /* Tier three — controls. Hover only, and always in space already reserved
      for them, so revealing them never shifts a line of text. */
+  /* Hidden controls never catch the pointer, and they wait a beat before
+     appearing so sweeping the mouse down the stream doesn't flash toolbars. */
   .flow-acts {
     opacity: 0;
-    transition: opacity 120ms ease-out;
+    pointer-events: none;
+    transition: opacity 100ms ease-out;
   }
 
   .flow-row:hover > .flow-acts,
   .flow-row:focus-within > .flow-acts,
   .flow-row-open > .flow-acts {
     opacity: 1;
+    pointer-events: auto;
+    transition: opacity 140ms ease-out 180ms;
+  }
+
+  .flow-row:focus-within > .flow-acts,
+  .flow-row-open > .flow-acts {
+    transition-delay: 0ms;
   }
 
   /* No hover on touch, and no room for margins on narrow screens. Selectors
@@ -661,6 +680,7 @@
   @media (hover: none) {
     .flow-acts {
       opacity: 1;
+      pointer-events: auto;
     }
   }
 
