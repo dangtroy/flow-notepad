@@ -241,7 +241,13 @@ export function AskFlowDialog({
 
 /** An answer: short paragraphs and bullets, with [1]-style links to the notes it used. */
 function Answer({ text, sources }: { text: string; sources: AskSource[] }) {
-  const [focus, setFocus] = useState<number | null>(null);
+  const [focus, setFocusRaw] = useState<number | null>(null);
+  const [showSources, setShowSources] = useState(false);
+  // Clicking a number opens the note list at that note.
+  const setFocus = (n: number | null) => {
+    setFocusRaw(n);
+    if (n !== null) setShowSources(true);
+  };
   const lines = text.split("\n");
 
   const inline = (line: string) =>
@@ -306,6 +312,17 @@ function Answer({ text, sources }: { text: string; sources: AskSource[] }) {
         })}
       </div>
       {sources.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowSources((v) => !v)}
+          className="self-start font-mono text-micro text-ai-muted hover:text-foreground"
+        >
+          {showSources
+            ? "hide notes"
+            : `${sources.length} ${sources.length === 1 ? "note" : "notes"} used`}
+        </button>
+      )}
+      {showSources && sources.length > 0 && (
         <div className="flex flex-col gap-1 border-l border-border pl-3">
           {sources.map((source, index) => (
             <button

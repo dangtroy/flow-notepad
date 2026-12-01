@@ -128,7 +128,8 @@ const SYSTEM = `You are Flow, answering questions about the person's own notes. 
 
 Rules:
 - Answer only from the notes, tasks and pad lines given. If they don't say, say you don't see it in their notes. Never invent names, dates, numbers or facts.
-- Be brief and concrete: a direct answer first, then short bullet points if useful. No preamble.
+- Be brief and concrete: one direct sentence first, then at most 8 short bullets, under about 150 words unless asked for more detail. No preamble, no restating the question.
+- Pad lines are background only: never cite them and never write [Pad].
 - After each fact, cite the notes it came from like [n3] or [n3][n7]. Tasks are notes too and have their own n-ids.
 - Keep order numbers, amounts and links exactly as written.
 - Today is {today}. Use dates to say what's overdue or coming up.`;
@@ -209,7 +210,7 @@ export async function askFlow(
     }
   }
   // Swap the model's short ids for stable source numbers the page can link: [n7] -> [2].
-  let text = answer.trim();
+  let text = answer.trim().replace(/\s*\[pad\]/gi, "");
   for (const key of cited) {
     const note = real.get(key);
     const index = note ? sources.findIndex((s) => s.id === note.id) : -1;
