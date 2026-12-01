@@ -19,6 +19,7 @@ import { Route as AuthenticatedClientsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedPadRouteImport } from './routes/_authenticated/pad'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStreamRouteImport } from './routes/_authenticated/stream'
+import { Route as ApiInboundEmailRouteImport } from './routes/api/inbound/email'
 import { Route as ApiInternalNightlyRouteImport } from './routes/api/internal/nightly'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -70,6 +71,11 @@ const AuthenticatedStreamRoute = AuthenticatedStreamRouteImport.update({
   path: '/stream',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiInboundEmailRoute = ApiInboundEmailRouteImport.update({
+  id: '/api/inbound/email',
+  path: '/api/inbound/email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiInternalNightlyRoute = ApiInternalNightlyRouteImport.update({
   id: '/api/internal/nightly',
   path: '/api/internal/nightly',
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/pad': typeof AuthenticatedPadRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/stream': typeof AuthenticatedStreamRoute
+  '/api/inbound/email': typeof ApiInboundEmailRoute
   '/api/internal/nightly': typeof ApiInternalNightlyRoute
 }
 export interface FileRoutesByTo {
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/stream': typeof AuthenticatedStreamRoute
   '/': typeof AuthenticatedIndexRoute
+  '/api/inbound/email': typeof ApiInboundEmailRoute
   '/api/internal/nightly': typeof ApiInternalNightlyRoute
 }
 export interface FileRoutesById {
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/stream': typeof AuthenticatedStreamRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/api/inbound/email': typeof ApiInboundEmailRoute
   '/api/internal/nightly': typeof ApiInternalNightlyRoute
 }
 export interface FileRouteTypes {
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/pad'
     | '/settings'
     | '/stream'
+    | '/api/inbound/email'
     | '/api/internal/nightly'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stream'
     | '/'
+    | '/api/inbound/email'
     | '/api/internal/nightly'
   id:
     | '__root__'
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/stream'
     | '/_authenticated/'
+    | '/api/inbound/email'
     | '/api/internal/nightly'
   fileRoutesById: FileRoutesById
 }
@@ -160,6 +172,7 @@ export interface RootRouteChildren {
   CaptureRoute: typeof CaptureRoute
   DesktopAuthRoute: typeof DesktopAuthRoute
   PrivacyRoute: typeof PrivacyRoute
+  ApiInboundEmailRoute: typeof ApiInboundEmailRoute
   ApiInternalNightlyRoute: typeof ApiInternalNightlyRoute
 }
 
@@ -235,6 +248,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStreamRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/inbound/email': {
+      id: '/api/inbound/email'
+      path: '/api/inbound/email'
+      fullPath: '/api/inbound/email'
+      preLoaderRoute: typeof ApiInboundEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/internal/nightly': {
       id: '/api/internal/nightly'
       path: '/api/internal/nightly'
@@ -270,6 +290,7 @@ const rootRouteChildren: RootRouteChildren = {
   CaptureRoute: CaptureRoute,
   DesktopAuthRoute: DesktopAuthRoute,
   PrivacyRoute: PrivacyRoute,
+  ApiInboundEmailRoute: ApiInboundEmailRoute,
   ApiInternalNightlyRoute: ApiInternalNightlyRoute,
 }
 export const routeTree = rootRouteImport

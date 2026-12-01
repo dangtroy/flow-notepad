@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
  * can open it from anywhere in the shell.
  */
 export type SettingsSection =
-  "notepads" | "tags" | "groups" | "memory" | "shortcuts" | "appearance" | "data";
+  "notepads" | "tags" | "groups" | "memory" | "email" | "shortcuts" | "appearance" | "data";
 
 type SettingsDialogValue = {
   open: boolean;
