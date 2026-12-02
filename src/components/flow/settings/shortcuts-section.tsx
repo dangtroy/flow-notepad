@@ -35,7 +35,7 @@ export function ShortcutsSection() {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-[13px] text-muted-foreground">
+      <p className="text-ui text-muted-foreground">
         Click a shortcut, then press the keys you want. Two keys in a row (like G then P) work too.
         Letters on their own only work when you're not typing in a box.
       </p>
@@ -49,7 +49,7 @@ export function ShortcutsSection() {
               const changed = binding !== normalizeBinding(action.defaultBinding);
               return (
                 <div key={action.id} className="flex min-h-11 items-center gap-3 py-1.5">
-                  <span className="min-w-0 flex-1 text-[13.5px] text-foreground">
+                  <span className="min-w-0 flex-1 text-body-sm text-foreground">
                     {action.label}
                   </span>
                   {recording === action.id ? (
@@ -95,7 +95,7 @@ export function ShortcutsSection() {
       <section className="flex flex-col">
         <h3 className="pb-1 font-mono text-micro text-ai-muted">Mac app</h3>
         <div className="flex min-h-11 items-center gap-3 py-1.5">
-          <span className="flex-1 text-[13.5px] text-foreground">Quick capture from anywhere</span>
+          <span className="flex-1 text-body-sm text-foreground">Quick capture from anywhere</span>
           <Keys binding="alt+space" mac={mac} />
           <span className="w-12" />
         </div>
@@ -122,7 +122,7 @@ export function Keys({ binding, mac }: { binding: string; mac: boolean }) {
           {stroke.map((key, j) => (
             <kbd
               key={j}
-              className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] text-foreground"
+              className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-micro text-foreground"
             >
               {key}
             </kbd>

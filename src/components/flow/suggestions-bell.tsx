@@ -107,11 +107,11 @@ export function SuggestionsBell() {
       <PopoverContent align="start" className="w-[21rem] p-0">
         <div className="flex items-center justify-between border-b border-border/70 px-3.5 py-2.5">
           <div>
-            <p className="text-[13px] font-medium">New tags</p>
-            <p className="text-[11px] text-muted-foreground">Approve to add these to your tags.</p>
+            <p className="text-ui font-medium">New tags</p>
+            <p className="text-micro text-muted-foreground">Approve to add these to your tags.</p>
           </div>
           {count > 0 && (
-            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-2 text-micro text-muted-foreground">
               <button
                 type="button"
                 disabled={busy}
@@ -135,7 +135,7 @@ export function SuggestionsBell() {
 
         <div className="max-h-[24rem] overflow-y-auto">
           {count === 0 && (
-            <p className="px-3.5 py-6 text-[13px] leading-relaxed text-muted-foreground">
+            <p className="px-3.5 py-6 text-ui leading-relaxed text-muted-foreground">
               No new tags to review. Flow only proposes one when a topic keeps coming back and none
               of your tags covers it. Tags you already have are confirmed on the note itself.
             </p>
@@ -180,7 +180,7 @@ function SuggestionRow({
     <div className="group/sug px-3.5 py-3">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13.5px] font-medium text-foreground">{suggestion.name}</p>
+          <p className="truncate text-body-sm font-medium text-foreground">{suggestion.name}</p>
           <p className="mt-0.5 font-mono text-micro tracking-[0.01em] text-ai">
             {`New tag${suggestion.concept_kind !== "other" ? ` (${suggestion.concept_kind})` : ""} · `}
             {suggestion.message_count} {suggestion.message_count === 1 ? "note" : "notes"}
@@ -190,7 +190,7 @@ function SuggestionRow({
           {suggestion.reason && (
             <div className="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-[160ms] ease-out group-focus-within/sug:grid-rows-[1fr] group-focus-within/sug:opacity-100 group-hover/sug:grid-rows-[1fr] group-hover/sug:opacity-100">
               <div className="overflow-hidden">
-                <p className="pt-1.5 text-[12px] leading-relaxed text-muted-foreground">
+                <p className="pt-1.5 text-meta leading-relaxed text-muted-foreground">
                   {suggestion.reason}
                 </p>
               </div>
@@ -232,12 +232,12 @@ function SuggestionRow({
                 void onApply(suggestion, mode.value);
               }}
               className={cn(
-                "w-full rounded-md px-2.5 py-1.5 text-left text-[12px] transition-colors",
+                "w-full rounded-md px-2.5 py-1.5 text-left text-meta transition-colors",
                 "hover:bg-elevated",
               )}
             >
               <span className="font-medium text-foreground">{mode.label}</span>
-              <span className="block text-[11px] text-muted-foreground">{mode.hint}</span>
+              <span className="block text-micro text-muted-foreground">{mode.hint}</span>
             </button>
           ))}
         </div>

@@ -6,6 +6,7 @@ import type { FlowTask } from "@/lib/tasks.server";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { TagLink } from "./tag-chip";
+import { LoadingRows } from "@/components/flow/loading-rows";
 
 type Bucket = { key: string; label: string; tasks: FlowTask[] };
 
@@ -100,7 +101,7 @@ function DuePicker({ task, onSetDue }: { task: FlowTask; onSetDue: (iso: string 
           type="button"
           title="Change due date"
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums transition-colors",
+            "inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-micro tabular-nums transition-colors",
             "hover:bg-elevated hover:text-foreground",
             task.is_overdue && !task.is_completed
               ? "text-destructive"
@@ -120,7 +121,7 @@ function DuePicker({ task, onSetDue }: { task: FlowTask; onSetDue: (iso: string 
             key={option.label}
             type="button"
             onClick={() => onSetDue(option.value)}
-            className="flex w-full items-center rounded-sm px-2 py-1.5 text-left text-[12.5px] text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+            className="flex w-full items-center rounded-sm px-2 py-1.5 text-left text-ui text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
           >
             {option.label}
           </button>
@@ -168,7 +169,7 @@ function TaskRow({
           onClick={() => onOpenNote?.(task)}
           title="Open the note this task came from"
           className={cn(
-            "flow-prose block w-full text-left text-[0.9975rem] leading-[1.65] transition-colors",
+            "flow-prose block w-full text-left text-body leading-[1.65] transition-colors",
             onOpenNote && "hover:text-foreground",
             task.is_completed && "line-through decoration-muted-foreground/50",
           )}
@@ -177,7 +178,7 @@ function TaskRow({
         </button>
         {task.label && (
           // The AI's imperative form is a display aid; the note's own words stay.
-          <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground/50">
+          <p className="mt-0.5 truncate text-micro text-muted-foreground/50">
             <MaskedText text={task.content} />
           </p>
         )}
@@ -192,7 +193,7 @@ function TaskRow({
 
       <div className="flex shrink-0 items-center gap-1">
         {task.task_priority === "high" && (
-          <span className="text-[11px] font-medium text-destructive/80">High</span>
+          <span className="text-micro font-medium text-destructive/80">High</span>
         )}
         <DuePicker task={task} onSetDue={(iso) => onSetDue(task, iso)} />
         {task.taskTagIds.length > 0 && (
@@ -200,7 +201,7 @@ function TaskRow({
             type="button"
             title="Not a task"
             onClick={() => onRemoveTask(task)}
-            className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground/45 opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+            className="rounded px-1.5 py-0.5 text-micro text-muted-foreground/45 opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
           >
             Not a task
           </button>
@@ -232,7 +233,7 @@ export function TaskList({
 }) {
   const groups = useMemo(() => groupTasks(tasks), [tasks]);
 
-  if (isPending) return <p className="text-[13px] text-muted-foreground">Gathering your tasks…</p>;
+  if (isPending) return <LoadingRows rows={5} marker meta />;
 
   if (!groups.length) {
     return (
@@ -251,13 +252,13 @@ export function TaskList({
           <div className="mb-3 flex items-center gap-3">
             <span
               className={cn(
-                "text-[11px] font-medium",
+                "text-micro font-medium",
                 group.key === "overdue" ? "text-destructive/80" : "text-muted-foreground/50",
               )}
             >
               {group.label}
             </span>
-            <span className="text-[10px] tabular-nums text-muted-foreground/40">
+            <span className="text-micro tabular-nums text-muted-foreground/40">
               {group.tasks.length}
             </span>
             <span className="h-px flex-1 bg-border" />

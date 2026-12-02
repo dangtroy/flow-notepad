@@ -46,9 +46,7 @@ export function SettingsDialog() {
             "sm:w-48 sm:flex-col sm:overflow-visible sm:border-b-0 sm:border-r sm:p-3 sm:pr-3",
           )}
         >
-          <p className="hidden px-2 pb-2 text-[13px] font-medium text-foreground sm:block">
-            Settings
-          </p>
+          <p className="hidden px-2 pb-2 text-ui font-medium text-foreground sm:block">Settings</p>
           {SECTIONS.map((item) => (
             <button
               key={item.value}
@@ -56,7 +54,7 @@ export function SettingsDialog() {
               onClick={() => setSection(item.value)}
               aria-pressed={section === item.value}
               className={cn(
-                "flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors",
+                "flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-ui transition-colors",
                 section === item.value
                   ? "bg-accent-quiet text-primary"
                   : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",
@@ -69,7 +67,7 @@ export function SettingsDialog() {
         </nav>
 
         <div className="min-w-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
-          <h2 className="text-[15px] font-medium tracking-tight text-foreground">{active.title}</h2>
+          <h2 className="text-body font-medium tracking-tight text-foreground">{active.title}</h2>
           <div className="mt-3">
             {section === "notepads" && <NotepadsSettings />}
             {section === "tags" && <TagsSection />}

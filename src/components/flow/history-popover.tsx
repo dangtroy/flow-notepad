@@ -7,6 +7,7 @@ import { listMessageRevisions, revertMessage } from "@/lib/flow.functions";
 import { htmlToText } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { LoadingRows } from "@/components/flow/loading-rows";
 
 function replacedLabel(iso: string) {
   const then = new Date(iso).getTime();
@@ -79,15 +80,13 @@ export function HistoryPopover({
       <PopoverContent
         align="end"
         onClick={(event) => event.stopPropagation()}
-        className="max-h-80 w-80 overflow-y-auto p-1 text-[12.5px]"
+        className="max-h-80 w-80 overflow-y-auto p-1 text-ui"
       >
-        <div className="px-2 py-1.5 text-[11px] tracking-wide text-muted-foreground/70">
+        <div className="px-2 py-1.5 text-micro tracking-wide text-muted-foreground/70">
           Previous versions
         </div>
 
-        {revisions.isLoading && (
-          <div className="px-2 py-1.5 text-muted-foreground/70">Loading…</div>
-        )}
+        {revisions.isLoading && <LoadingRows rows={2} meta className="px-2" />}
 
         {!revisions.isLoading && rows.length === 0 && (
           <div className="px-2 py-1.5 text-muted-foreground/70">No earlier versions.</div>
@@ -98,7 +97,7 @@ export function HistoryPopover({
           return (
             <div key={row.id} className="rounded-md px-2 py-1.5 hover:bg-elevated">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[11px] tabular-nums text-muted-foreground/60">
+                <span className="text-micro tabular-nums text-muted-foreground/60">
                   replaced {replacedLabel(row.created_at)}
                 </span>
                 <button
@@ -106,7 +105,7 @@ export function HistoryPopover({
                   disabled={restore.isPending}
                   onClick={() => restore.mutate(row.revision_number)}
                   className={cn(
-                    "text-[11px] text-muted-foreground transition-colors hover:text-foreground",
+                    "text-micro text-muted-foreground transition-colors hover:text-foreground",
                     restore.isPending && "opacity-50",
                   )}
                 >

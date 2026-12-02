@@ -142,7 +142,7 @@ function AuthPage() {
       <div className="w-full max-w-sm">
         <h1 className="sr-only">Flow</h1>
         <FlowLogo className="h-10" />
-        <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+        <p className="mt-3 text-body leading-relaxed text-muted-foreground">
           One permanent conversation. Send a thought, it stays — and quietly organizes itself.
         </p>
 

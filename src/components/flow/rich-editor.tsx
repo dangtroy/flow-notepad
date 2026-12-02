@@ -342,7 +342,13 @@ export function useFlowEditor({
     // On touch, autofocus would throw up the keyboard before the user asked.
     autofocus: autoFocus && !isTouchDevice() ? "end" : false,
     editorProps: {
-      attributes: { class: "flow-prose focus:outline-none", spellcheck: "true" },
+      attributes: {
+        class: "flow-prose focus:outline-none",
+        spellcheck: "true",
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": "Write a note",
+      },
       // Dropping or pasting an image writes it into the note in place.
       handleDrop: (_view, event) => {
         const instance = editorRef.current;
@@ -420,7 +426,7 @@ export function FlowEditorSurface({
   return (
     <div className={cn("flow-editor relative", className)}>
       {placeholder && isEmpty && (
-        <span className="pointer-events-none absolute left-0 top-0 select-none text-[0.9975rem] leading-[1.72] text-muted-foreground">
+        <span className="pointer-events-none absolute left-0 top-0 select-none text-body leading-[1.72] text-muted-foreground">
           {placeholder}
         </span>
       )}

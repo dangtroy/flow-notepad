@@ -59,10 +59,10 @@ export function DataSection() {
 
       {history.length > 0 && (
         <div>
-          <p className="text-[13px] font-medium text-foreground">Recently removed</p>
+          <p className="text-ui font-medium text-foreground">Recently removed</p>
           <ul className="mt-2 space-y-1.5">
             {history.map((entry) => (
-              <li key={entry.id} className="text-[13px] text-muted-foreground">
+              <li key={entry.id} className="text-ui text-muted-foreground">
                 <span className="line-through">{entry.content_snapshot}</span>{" "}
                 <span className="text-muted-foreground/60">
                   · {new Date(entry.deleted_at).toLocaleDateString()}

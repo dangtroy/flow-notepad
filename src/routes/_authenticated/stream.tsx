@@ -54,6 +54,7 @@ import { TaskList } from "@/components/flow/task-list";
 import { ReminderList } from "@/components/flow/reminder-list";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { LoadingRows } from "@/components/flow/loading-rows";
 
 export const Route = createFileRoute("/_authenticated/stream")({
   validateSearch: (
@@ -65,6 +66,8 @@ export const Route = createFileRoute("/_authenticated/stream")({
     q?: string | undefined;
     /** Set by the legacy /settings link: opens the settings modal on arrival. */
     settings?: true | undefined;
+    /** A note to scroll to and flash on arrival (from Home's Recent list). */
+    focus?: string | undefined;
   } => ({
     tags:
       typeof search["tags"] === "string" && search["tags"] ? (search["tags"] as string) : undefined,
@@ -77,6 +80,10 @@ export const Route = createFileRoute("/_authenticated/stream")({
       : undefined,
     settings:
       search["settings"] === true || search["settings"] === "true" ? (true as const) : undefined,
+    focus:
+      typeof search["focus"] === "string" && /^[0-9a-f-]{36}$/.test(search["focus"])
+        ? (search["focus"] as string)
+        : undefined,
   }),
   head: () => ({
     meta: [
@@ -151,6 +158,7 @@ function FlowPage() {
   const [replyTo, setReplyTo] = useState<{ id: string; preview: string } | null>(null);
   // Set when a task or reminder row asks for a note the current view can't show.
   const [pendingJumpId, setPendingJumpId] = useState<string | null>(null);
+  const rowKeys = useRef(new Map<string, string>());
   // Phones keep the page to the notes alone: the composer opens as a sheet when
   // the stream is pulled past either end, the way pocket note apps do.
   const isTouch = useIsTouch();
@@ -587,6 +595,9 @@ function FlowPage() {
           cleanedHtml: cleanup?.cleanedHtml ?? null,
         },
       });
+      // Keep the row's React key when the saved note replaces the stand-in, so it
+      // doesn't remount (and replay its entrance).
+      rowKeys.current.set(saved.id, tempId);
       patchMessage(tempId, saved as FlowMessage);
       // A time written into the note becomes a real reminder on the saved row.
       if (remindAt) {
@@ -912,6 +923,13 @@ function FlowPage() {
     [view, jumpToMessage, navigate],
   );
 
+  // Arrived from Home with a note in mind: jump to it once the stream is loaded.
+  useEffect(() => {
+    if (!search.focus) return;
+    setPendingJumpId(search.focus);
+    void navigate({ search: (prev) => ({ ...prev, focus: undefined }), replace: true });
+  }, [search.focus, navigate]);
+
   useEffect(() => {
     if (!pendingJumpId || isPending) return;
     if (view !== "all" && view !== "today") return;
@@ -1030,7 +1048,7 @@ function FlowPage() {
             <button
               type="button"
               onClick={() => goToView(dueReminders.length > 0 ? "reminders" : "tasks")}
-              className="flow-shell mt-3 mb-1 flex w-[calc(100%-2rem)] items-center gap-2.5 rounded-lg border border-border bg-surface/70 px-3.5 py-2 text-left text-[12.5px] text-muted-foreground transition-colors duration-150 hover:bg-surface hover:text-foreground sm:w-[calc(100%-4rem)]"
+              className="flow-shell mt-3 mb-1 flex w-[calc(100%-2rem)] items-center gap-2.5 rounded-lg border border-border bg-surface/70 px-3.5 py-2 text-left text-ui text-muted-foreground transition-colors duration-150 hover:bg-surface hover:text-foreground sm:w-[calc(100%-4rem)]"
             >
               <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive/80" />
               <span className="min-w-0 flex-1 truncate">
@@ -1054,7 +1072,7 @@ function FlowPage() {
             className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center pt-2"
             style={{ opacity: Math.min(1, pull / 44) }}
           >
-            <span className="rounded-full bg-surface/90 px-3 py-1 text-[11px] text-muted-foreground shadow-float">
+            <span className="rounded-full bg-surface/90 px-3 py-1 text-micro text-muted-foreground shadow-float">
               {pull > 44 ? "Release to write" : "Pull to write"}
             </span>
           </div>
@@ -1128,7 +1146,7 @@ function FlowPage() {
             ) : (
               <>
                 {hasNextPage && (
-                  <p className="pb-6 text-center text-[11px] text-muted-foreground/50">
+                  <p className="pb-6 text-center font-mono text-micro text-ai-muted">
                     {isFetchingNextPage
                       ? "Loading earlier thoughts…"
                       : "Scroll up for earlier thoughts"}
@@ -1136,7 +1154,7 @@ function FlowPage() {
                 )}
 
                 {isPending ? (
-                  <p className="text-[13px] text-muted-foreground">Opening your Flow…</p>
+                  <LoadingRows rows={5} meta />
                 ) : grouped.length === 0 ? (
                   <div className="mt-24 text-center">
                     <p className="flow-prose text-muted-foreground">
@@ -1158,9 +1176,7 @@ function FlowPage() {
                     return (
                       <section key={group.label} className="mb-7 last:mb-0 sm:mb-9">
                         <div className="mb-2 flex items-center gap-3">
-                          <span className="text-[11.5px] font-medium text-muted-foreground/70">
-                            {group.label}
-                          </span>
+                          <span className="font-mono text-micro text-ai-muted">{group.label}</span>
                           <span className="h-px flex-1 bg-border/60" />
                         </div>
 
@@ -1171,7 +1187,7 @@ function FlowPage() {
                                 <div key={thread.id} className="flow-row-stack">
                                   {thread.entries.map(({ message, depth }) => (
                                     <MessageRow
-                                      key={message.id}
+                                      key={rowKeys.current.get(message.id) ?? message.id}
                                       message={message}
                                       depth={depth}
                                       showTime={threadIndex === 0}
@@ -1244,7 +1260,7 @@ function FlowPage() {
             type="button"
             onClick={() => setComposerSheet(true)}
             aria-label="Write a note"
-            className="absolute bottom-5 right-5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-muted-foreground shadow-float transition-colors active:bg-elevated active:text-foreground"
+            className="absolute bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] right-5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-muted-foreground shadow-float transition-[background-color,color,transform] duration-150 active:scale-95 active:bg-elevated active:text-foreground"
           >
             <Pencil className="h-4 w-4 [stroke-width:1.5]" />
           </button>
@@ -1259,7 +1275,10 @@ function FlowPage() {
           if (!open) setReplyTo(null);
         }}
       >
-        <SheetContent side="bottom" className="max-h-[85dvh] border-border bg-surface p-0">
+        <SheetContent
+          side="bottom"
+          className="max-h-[85dvh] border-border bg-surface p-0 pb-[env(safe-area-inset-bottom)]"
+        >
           <SheetTitle className="sr-only">Write a note</SheetTitle>
           <Composer
             focusOnMount

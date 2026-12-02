@@ -13,7 +13,7 @@ export const Route = createFileRoute("/privacy")({
 
 function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16 text-[15px] leading-relaxed">
+    <main className="mx-auto max-w-2xl px-6 py-16 text-body leading-relaxed">
       <Link to="/" aria-label="Flow home">
         <FlowLogo className="h-8" />
       </Link>

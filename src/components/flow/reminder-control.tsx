@@ -83,7 +83,7 @@ export function ReminderPopover({
         onClick={(event) => event.stopPropagation()}
         className="w-[min(17rem,86vw)] p-3"
       >
-        <p className="text-[11px] font-medium text-muted-foreground/60">Remind me</p>
+        <p className="text-micro font-medium text-muted-foreground/60">Remind me</p>
 
         <div className="mt-2 flex flex-col">
           {quickPicks.map((pick) => (
@@ -91,7 +91,7 @@ export function ReminderPopover({
               key={pick.label}
               type="button"
               onClick={() => commit(pick.date)}
-              className="-mx-1.5 rounded px-1.5 py-1.5 text-left text-[12px] text-foreground/85 transition-colors hover:bg-elevated hover:text-foreground"
+              className="-mx-1.5 rounded px-1.5 py-1.5 text-left text-meta text-foreground/85 transition-colors hover:bg-elevated hover:text-foreground"
             >
               {pick.label}
             </button>
@@ -99,7 +99,7 @@ export function ReminderPopover({
         </div>
 
         <div className="mt-2.5 border-t border-border pt-2.5">
-          <label className="text-[11px] text-muted-foreground" htmlFor="reminder-at">
+          <label className="text-micro text-muted-foreground" htmlFor="reminder-at">
             Pick a date &amp; time
           </label>
           <input
@@ -107,9 +107,9 @@ export function ReminderPopover({
             type="datetime-local"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            className="mt-1.5 w-full rounded-md border border-border bg-surface px-2 py-1.5 text-[12px] text-foreground outline-none focus:border-primary/60"
+            className="mt-1.5 w-full rounded-md border border-border bg-surface px-2 py-1.5 text-meta text-foreground outline-none focus:border-primary/60"
           />
-          <div className="mt-2.5 flex items-center justify-between text-[11px]">
+          <div className="mt-2.5 flex items-center justify-between text-micro">
             {value ? (
               <button
                 type="button"

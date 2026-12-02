@@ -332,7 +332,7 @@ function TagRow({
             />
           </SettingsField>
 
-          <SettingsField label="Instant match words">
+          <SettingsField label="Instant match words" group>
             <KeywordChips
               label={`Match words for ${tag.name}`}
               keywords={parsedKeywords}
@@ -341,7 +341,7 @@ function TagRow({
           </SettingsField>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <SettingsField label="Colour">
+            <SettingsField label="Colour" group>
               <ColorChoices
                 label={tag.name}
                 color={tag.color}
@@ -458,7 +458,7 @@ function TagExamples({ tag }: { tag: FlowTagDetail }) {
   function list(kind: "positive" | "negative", label: string, examples: string[]) {
     if (examples.length === 0) return null;
     return (
-      <SettingsField label={label}>
+      <SettingsField label={label} group>
         <ul className="space-y-1">
           {examples.map((example) => (
             <li key={example} className="flex items-start gap-2 text-xs text-muted-foreground">

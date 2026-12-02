@@ -11,6 +11,7 @@ import {
   startRecording,
 } from "@/lib/voice-recorder";
 import { cn } from "@/lib/utils";
+import { IconTip } from "@/components/flow/icon-tip";
 
 /** The "Record a voice note" shortcut sends this; the note box on screen answers. */
 export const VOICE_EVENT = "flow:voice";
@@ -131,14 +132,14 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
     return (
       <span className="ml-0.5 inline-flex h-7 items-center gap-1.5 rounded-md bg-destructive/10 pl-2 pr-0.5">
         <span className="relative inline-flex h-2 w-2">
-          <span className="absolute inset-0 animate-ping rounded-full bg-destructive/60" />
+          <span className="absolute inset-0 rounded-full bg-destructive/60 motion-safe:animate-ping" />
           <span className="relative h-2 w-2 rounded-full bg-destructive" />
         </span>
         <span className="font-mono text-micro tabular-nums text-foreground">{clock(seconds)}</span>
         <span aria-hidden className="h-1 w-10 overflow-hidden rounded-full bg-border">
           <span
-            className="block h-full rounded-full bg-destructive transition-[width] duration-100"
-            style={{ width: `${Math.round(level * 100)}%` }}
+            className="block h-full w-full origin-left rounded-full bg-destructive transition-transform duration-100 ease-linear"
+            style={{ transform: `scaleX(${level.toFixed(2)})` }}
           />
         </span>
         <button
@@ -146,7 +147,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
           onClick={() => void finish()}
           aria-label="Stop and transcribe"
           title="Stop and turn into text"
-          className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-[12px] text-foreground hover:bg-elevated"
+          className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-meta text-foreground hover:bg-elevated max-sm:h-8"
         >
           <Square className="h-3 w-3 fill-current" />
           Done
@@ -156,7 +157,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
           onClick={cancel}
           aria-label="Discard recording"
           title="Discard (Esc)"
-          className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-elevated hover:text-foreground"
+          className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-elevated hover:text-foreground max-sm:h-8 max-sm:w-8"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -165,25 +166,31 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      disabled={state === "working"}
-      aria-label={state === "working" ? "Turning your recording into text" : "Record a voice note"}
-      title={state === "working" ? "Turning your recording into text…" : "Record a voice note"}
-      className={cn(
-        "inline-flex h-7 items-center justify-center gap-1.5 rounded-md text-muted-foreground transition-colors duration-150 hover:bg-elevated hover:text-foreground",
-        state === "working" ? "px-2" : "w-7",
-      )}
+    <IconTip
+      label={state === "working" ? "Turning your recording into text…" : "Record a voice note"}
+      side="top"
     >
-      {state === "working" ? (
-        <>
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          <span className="font-mono text-micro">transcribing…</span>
-        </>
-      ) : (
-        <Mic className="h-3.5 w-3.5" />
-      )}
-    </button>
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={state === "working"}
+        aria-label={
+          state === "working" ? "Turning your recording into text" : "Record a voice note"
+        }
+        className={cn(
+          "inline-flex h-7 items-center justify-center gap-1.5 rounded-md text-muted-foreground transition-colors duration-150 hover:bg-elevated hover:text-foreground",
+          state === "working" ? "px-2" : "w-7 max-sm:h-9 max-sm:w-9",
+        )}
+      >
+        {state === "working" ? (
+          <>
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <span className="font-mono text-micro">transcribing…</span>
+          </>
+        ) : (
+          <Mic className="h-3.5 w-3.5" />
+        )}
+      </button>
+    </IconTip>
   );
 }

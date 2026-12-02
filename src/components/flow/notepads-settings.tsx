@@ -54,7 +54,7 @@ export function NotepadsSettings() {
 
   return (
     <div>
-      <p className="text-[13px] leading-relaxed text-muted-foreground">
+      <p className="text-ui leading-relaxed text-muted-foreground">
         Each notepad is its own continuous stream, with its own notes, tags and organizing rules.
       </p>
 
@@ -102,7 +102,7 @@ export function NotepadsSettings() {
               <button
                 type="button"
                 onClick={() => switchTo(notepad.id)}
-                className="shrink-0 text-[12px] text-muted-foreground hover:text-foreground"
+                className="shrink-0 text-meta text-muted-foreground hover:text-foreground"
               >
                 {notepad.id === activeId ? "Open" : "Switch"}
               </button>
@@ -181,7 +181,7 @@ export function NotepadsSettings() {
             </div>
 
             {confirmId === notepad.id && (
-              <div className="mt-3 rounded-md border border-destructive/40 px-3 py-2 text-[13px] text-muted-foreground">
+              <div className="mt-3 rounded-md border border-destructive/40 px-3 py-2 text-ui text-muted-foreground">
                 Deleting <span className="text-foreground">{notepad.name}</span> permanently removes
                 its notes, tags and rules.
                 <div className="mt-2 flex gap-2">

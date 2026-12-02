@@ -6,13 +6,14 @@ import {
   ChevronDown,
   ChevronRight,
   Pencil,
-  Sparkles,
+  Search,
   Plus,
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import { LoadingRows } from "@/components/flow/loading-rows";
 import { toast } from "sonner";
 
 import { LinkCard } from "@/components/flow/link-card";
@@ -185,15 +186,15 @@ export function PadView() {
   }, [tidy]);
 
   return (
-    <div className="flex w-full flex-col gap-5">
+    <div className="flex w-full flex-col gap-8">
       <header className="flex flex-col gap-3">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <h1 className="text-[24px] font-semibold tracking-tight text-foreground">Pad</h1>
+            <h1 className="text-display tracking-tight text-foreground">Pad</h1>
             <p className="font-mono text-micro text-ai-muted" aria-live="polite">
               {working > 0 ? (
                 <span className="inline-flex items-center gap-1.5 text-ai">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-ai motion-safe:animate-pulse" />
                   Flow is reading your note…
                 </span>
               ) : latest ? (
@@ -223,7 +224,7 @@ export function PadView() {
                 onClick={() => refresh.mutate()}
                 disabled={refresh.isPending}
                 title="Re-read recent notes: merge repeats, close stale lines"
-                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground disabled:opacity-60 sm:h-8"
+                className="pressable inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-ui text-muted-foreground hover:bg-elevated hover:text-foreground disabled:opacity-60 sm:h-8"
               >
                 <RefreshCw className={cn("h-3.5 w-3.5", refresh.isPending && "animate-spin")} />
                 {refresh.isPending ? "Tidying…" : "Tidy up"}
@@ -248,11 +249,11 @@ export function PadView() {
       />
 
       {pad.isPending ? (
-        <p className="font-mono text-micro text-ai-muted">loading…</p>
+        <PadSkeleton />
       ) : isEmpty ? (
-        <div className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-5">
-          <p className="text-[15px] text-foreground">Your pad is empty.</p>
-          <p className="text-[13.5px] text-muted-foreground">
+        <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface p-5">
+          <p className="text-body text-foreground">Your pad is empty.</p>
+          <p className="text-body-sm text-muted-foreground">
             Flow can read your recent notes and set it up: questions you still need to settle,
             ideas, things worth keeping, and what it has learned about you. From then on it updates
             after every note.
@@ -261,11 +262,16 @@ export function PadView() {
             type="button"
             onClick={() => refresh.mutate()}
             disabled={refresh.isPending}
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-[13px] font-medium text-primary-foreground disabled:opacity-70 sm:h-9"
+            className="pressable inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-ui font-medium text-primary-foreground disabled:opacity-70 sm:h-9"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", refresh.isPending && "animate-spin")} />
-            {refresh.isPending ? "Reading your notes… (up to a minute)" : "Build my pad"}
+            Build my pad
           </button>
+          {refresh.isPending && (
+            <p aria-live="polite" className="font-mono text-micro text-ai-muted">
+              reading your notes… up to a minute
+            </p>
+          )}
         </div>
       ) : (
         <>
@@ -281,13 +287,9 @@ export function PadView() {
 
           {show("week") && (
             <Section panel="week" title="This week" count={thisWeek.length}>
-              {thisWeek.length === 0 ? (
-                <Empty>nothing due in the next 7 days</Empty>
-              ) : (
-                thisWeek.map((task) => (
-                  <TaskLine key={task.id} task={task} taskTagIds={taskTagIds} showDue />
-                ))
-              )}
+              {thisWeek.map((task) => (
+                <TaskLine key={task.id} task={task} taskTagIds={taskTagIds} showDue />
+              ))}
             </Section>
           )}
 
@@ -359,7 +361,7 @@ function ClientFilter({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[12.5px] text-muted-foreground transition-colors hover:text-foreground sm:h-7"
+              className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-ui text-muted-foreground transition-colors hover:text-foreground sm:h-7"
             >
               {tags.length - top.length} more
               <ChevronDown className="h-3 w-3" />
@@ -371,7 +373,7 @@ function ClientFilter({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Find a client"
-              className="mb-1 h-9 w-full rounded-md border border-border bg-background px-2 text-[13px] text-foreground outline-none focus:border-primary/60 sm:h-8"
+              className="mb-1 h-9 w-full rounded-md border border-border bg-background px-2 text-ui text-foreground outline-none focus:border-primary/60 sm:h-8"
             />
             <div className="max-h-64 overflow-y-auto">
               {rest.length === 0 ? (
@@ -387,7 +389,7 @@ function ClientFilter({
                       setQuery("");
                     }}
                     className={cn(
-                      "flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] transition-colors hover:bg-elevated sm:h-8",
+                      "flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-ui transition-colors hover:bg-elevated sm:h-8",
                       value === tag.id ? "text-foreground" : "text-muted-foreground",
                     )}
                   >
@@ -433,7 +435,7 @@ function CustomizeMenu({ prefs }: { prefs: ReturnType<typeof usePadPrefs> }) {
               role="menuitemcheckbox"
               aria-checked={on}
               onClick={() => prefs.toggleHidden(panel.id)}
-              className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] text-foreground transition-colors hover:bg-elevated sm:h-8"
+              className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-ui text-foreground transition-colors hover:bg-elevated sm:h-8"
             >
               <span
                 className={cn(
@@ -495,7 +497,7 @@ function Chip({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex h-9 max-w-[180px] items-center gap-1.5 rounded-full border px-3 text-[12.5px] transition-colors sm:h-7",
+        "inline-flex h-9 max-w-[180px] items-center gap-1.5 rounded-full border px-3 text-ui transition-colors sm:h-7",
         active
           ? "border-primary/60 bg-primary/10 text-foreground"
           : "border-border text-muted-foreground hover:text-foreground",
@@ -528,6 +530,8 @@ function Section({
 }) {
   const prefs = usePadPrefs();
   const folded = prefs.isCollapsed(panel);
+  // An empty section with nothing to add is just noise; it comes back when it has lines.
+  if (count === 0 && !action) return null;
   return (
     <section className="flex flex-col">
       <div className="flex items-center gap-1">
@@ -543,14 +547,14 @@ function Section({
               !folded && "rotate-90",
             )}
           />
-          <h2 className="text-[13px] font-medium text-muted-foreground">{title}</h2>
+          <h2 className="text-ui font-medium text-muted-foreground">{title}</h2>
           {typeof count === "number" && count > 0 && (
             <span className="font-mono text-micro tabular-nums text-ai-muted">{count}</span>
           )}
         </button>
         {!folded && <span className="ml-auto">{action}</span>}
       </div>
-      {!folded && <div className="flex flex-col pl-5">{children}</div>}
+      {!folded && <div className="flex flex-col pl-5 pt-0.5">{children}</div>}
     </section>
   );
 }
@@ -609,8 +613,9 @@ function NowSection({
   return (
     <section
       className={cn(
-        "group relative rounded-xl border-l-2 bg-surface/60 py-3 pl-4 pr-3 transition-colors duration-1000",
-        lit ? "border-primary bg-primary/10" : "border-primary/50",
+        "group relative -mx-3 rounded-lg px-3 py-2.5 transition-colors",
+        // A change lights up at once, then fades slowly so you see what moved.
+        lit ? "bg-accent-quiet duration-0" : "duration-[1200ms] ease-out",
       )}
     >
       <div className="mb-1 flex items-center gap-2">
@@ -624,7 +629,7 @@ function NowSection({
               setEditing(true);
             }}
             aria-label="Edit Now"
-            className="ml-auto -my-1 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-elevated hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"
+            className="ml-auto -my-1 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-elevated hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -644,10 +649,11 @@ function NowSection({
             if (event.key === "Escape") setEditing(false);
           }}
           rows={3}
-          className="w-full resize-none rounded-md border border-border bg-background p-2 text-[14px] leading-relaxed text-foreground outline-none focus:border-primary/60"
+          aria-label="Edit Now"
+          className="w-full resize-none rounded-md border border-border bg-background p-2 text-body text-foreground outline-none focus:border-primary/60"
         />
       ) : item ? (
-        <p className="text-[15px] leading-relaxed text-foreground">
+        <p className="text-[17px] leading-snug text-foreground text-pretty">
           <MaskedText text={item.body} />
         </p>
       ) : (
@@ -714,7 +720,7 @@ function TaskLine({
       >
         <Check className="h-2.5 w-2.5 [stroke-width:2.4]" />
       </button>
-      <span className="min-w-0 flex-1 text-[13.5px] leading-snug text-foreground">
+      <span className="min-w-0 flex-1 text-body-sm leading-snug text-foreground">
         <MaskedText text={task.label ?? task.content} />
       </span>
       <TagDots tags={task.tags.filter((tag) => !taskTagIds.has(tag.id))} />
@@ -734,9 +740,7 @@ function LoopsSection({ tasks, taskTagIds }: { tasks: FlowTask[]; taskTagIds: Se
   const shown = all ? tasks : tasks.slice(0, 5);
   return (
     <Section panel="loops" title="Open loops" count={tasks.length}>
-      {tasks.length === 0 ? (
-        <Empty>no other open tasks</Empty>
-      ) : (
+      {tasks.length === 0 ? null : (
         <>
           {shown.map((task) => (
             <TaskLine key={task.id} task={task} taskTagIds={taskTagIds} showDue />
@@ -886,8 +890,8 @@ function PadLine({
   return (
     <div
       className={cn(
-        "group relative -mx-2 flex flex-col rounded-md px-2 py-1.5 transition-colors duration-1000",
-        lit && "bg-primary/10",
+        "group relative -mx-2 flex flex-col rounded-md px-2 py-1.5 transition-colors",
+        lit ? "bg-accent-quiet duration-0" : "duration-[1200ms] ease-out",
       )}
     >
       <div className="flex items-start gap-2.5">
@@ -915,12 +919,12 @@ function PadLine({
                 setEditing(false);
               }
             }}
-            className="min-w-0 flex-1 resize-none rounded-md border border-border bg-background p-1.5 text-[13.5px] leading-snug text-foreground outline-none focus:border-primary/60"
+            className="min-w-0 flex-1 resize-none rounded-md border border-border bg-background p-1.5 text-body-sm leading-snug text-foreground outline-none focus:border-primary/60"
           />
         ) : (
           <span
             className={cn(
-              "min-w-0 flex-1 text-[13.5px] leading-snug",
+              "min-w-0 flex-1 text-body-sm leading-snug",
               closed
                 ? "text-muted-foreground line-through decoration-muted-foreground/40"
                 : "text-foreground",
@@ -942,7 +946,7 @@ function PadLine({
         <TagDots tags={item.tagIds.map((id) => tagsById.get(id))} />
         {/* Controls float over the row's end so hovering never shifts the text. */}
         {!editing && (
-          <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 max-sm:opacity-100">
+          <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
             {closed ? (
               <IconButton label="Reopen" onClick={() => void change({ status: "open" })}>
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -978,7 +982,7 @@ function PadLine({
       {showSources && (
         <div className="ml-3.5 mt-1.5 flex flex-col gap-1 border-l border-border pl-3">
           {notes.map((note) => (
-            <p key={note.id} className="text-[12.5px] leading-snug text-muted-foreground">
+            <p key={note.id} className="text-ui leading-snug text-muted-foreground">
               <span className="mr-2 font-mono text-micro text-ai-muted">
                 {new Date(note.createdAt!).toLocaleDateString(undefined, {
                   month: "short",
@@ -1054,7 +1058,7 @@ function AddLine({
         if (event.key === "Enter") void save();
         if (event.key === "Escape") onClose();
       }}
-      className="my-1 h-10 rounded-md border border-border bg-background px-2 text-[13.5px] text-foreground outline-none focus:border-primary/60 sm:h-8"
+      className="my-1 h-10 rounded-md border border-border bg-background px-2 text-body-sm text-foreground outline-none focus:border-primary/60 sm:h-8"
     />
   );
 }
@@ -1087,9 +1091,9 @@ function AskBar({ clientName, onAsk }: { clientName: string | null; onAsk: () =>
     <button
       type="button"
       onClick={onAsk}
-      className="flex h-11 w-full items-center gap-2.5 rounded-xl border border-border bg-surface/60 px-3.5 text-left text-[14px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+      className="-mt-4 flex h-11 w-full items-center gap-2.5 rounded-lg border border-border/70 bg-transparent px-3 text-left text-body-sm text-muted-foreground transition-colors hover:border-border-strong hover:bg-elevated/40 hover:text-foreground sm:h-9"
     >
-      <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+      <Search className="h-4 w-4 shrink-0 text-ai-muted" />
       <span className="min-w-0 flex-1 truncate">
         {clientName ? `Ask Flow about ${clientName}…` : "Ask Flow about your notes…"}
       </span>
@@ -1141,7 +1145,7 @@ function RemindersSection({ notepadId }: { notepadId: string | null }) {
             >
               {shortWhen(message.remind_at!)}
             </span>
-            <span className="min-w-0 flex-1 text-[13.5px] leading-snug text-foreground">
+            <span className="min-w-0 flex-1 text-body-sm leading-snug text-foreground">
               <MaskedText text={message.content} />
             </span>
           </div>
@@ -1165,8 +1169,11 @@ function PinnedSection({ notepadId }: { notepadId: string | null }) {
     <Section panel="pinned" title="Pinned" count={list.length} action={<OpenLink view="pinned" />}>
       {list.slice(0, 5).map((message) => (
         <div key={message.id} className="flex items-start gap-2.5 py-1.5">
-          <span aria-hidden className="mt-[8px] h-1 w-1 shrink-0 rounded-full bg-primary" />
-          <span className="line-clamp-2 min-w-0 flex-1 text-[13.5px] leading-snug text-foreground">
+          <span
+            aria-hidden
+            className="mt-[8px] h-1 w-1 shrink-0 rounded-full bg-muted-foreground"
+          />
+          <span className="line-clamp-2 min-w-0 flex-1 text-body-sm leading-snug text-foreground">
             <MaskedText text={message.content} />
           </span>
         </div>
@@ -1184,5 +1191,16 @@ function OpenLink({ view }: { view: "reminders" | "pinned" }) {
     >
       see all
     </Link>
+  );
+}
+
+/** The pad's shape while it loads: a Now block, then two short lists. */
+function PadSkeleton() {
+  return (
+    <div className="flex flex-col gap-8">
+      <LoadingRows rows={2} />
+      <LoadingRows rows={3} marker />
+      <LoadingRows rows={4} marker />
+    </div>
   );
 }

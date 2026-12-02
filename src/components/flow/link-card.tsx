@@ -90,7 +90,7 @@ export function LinkCard({
               }}
             />
           )}
-          <span className="truncate text-[13px] font-medium text-foreground">{title}</span>
+          <span className="truncate text-ui font-medium text-foreground">{title}</span>
         </span>
         <span className="truncate font-mono text-micro text-ai-muted">{domain}</span>
       </span>

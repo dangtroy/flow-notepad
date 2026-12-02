@@ -19,7 +19,7 @@ import { useTags } from "@/lib/use-tags";
 
 /** Labels read in the user's voice; shortcuts and hints in the machine's. */
 const itemClass =
-  "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] aria-selected:bg-accent-quiet aria-selected:text-primary";
+  "flex h-8 items-center gap-2.5 rounded-md px-2 text-ui aria-selected:bg-accent-quiet aria-selected:text-primary";
 const hintClass = "ml-auto font-mono text-micro tracking-[0.01em] text-ai-muted";
 
 /**
@@ -52,7 +52,11 @@ export function CommandMenu({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="overflow-hidden rounded-lg border-border bg-surface p-0 shadow-float">
+      <DialogContent
+        // Opened from the keyboard many times a day: it appears at once.
+        overlayClassName="data-[state=open]:animate-none data-[state=closed]:animate-none"
+        className="overflow-hidden rounded-lg border-border bg-surface p-0 shadow-float data-[state=open]:animate-none data-[state=closed]:animate-none"
+      >
         <DialogTitle className="sr-only">Command menu</DialogTitle>
         <Command
           // Names are the point here; cmdk's fuzzy pass is too eager on them.
@@ -64,10 +68,10 @@ export function CommandMenu({
             value={term}
             onValueChange={setTerm}
             placeholder="Search notes, jump to a tag, switch view…"
-            className="text-[13px]"
+            className="text-ui"
           />
           <CommandList className="max-h-[22rem] p-2">
-            <CommandEmpty className="px-2 py-6 text-center text-[13px] text-muted-foreground">
+            <CommandEmpty className="px-2 py-6 text-center text-ui text-muted-foreground">
               Nothing matches that.
             </CommandEmpty>
 

@@ -156,7 +156,7 @@ function GroupRow({
             onChange={(e) => setName(e.target.value)}
             onBlur={() => void onRename(group, name)}
             aria-label={`Name for ${group.name}`}
-            className="min-w-0 flex-1 bg-transparent text-[13px] outline-none"
+            className="min-w-0 flex-1 bg-transparent text-ui outline-none"
           />
           <span className="shrink-0 font-mono text-micro tabular-nums text-ai-muted">{count}</span>
         </div>

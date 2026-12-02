@@ -5,6 +5,7 @@ import { Check, X } from "lucide-react";
 import type { FlowMessage } from "@/lib/flow.server";
 import { cn } from "@/lib/utils";
 import { TagLink } from "./tag-chip";
+import { LoadingRows } from "@/components/flow/loading-rows";
 
 const SNOOZE = [
   { label: "10m", minutes: 10 },
@@ -82,7 +83,7 @@ export function ReminderList({
   }, [reminders]);
 
   if (isPending) {
-    return <p className="text-[13px] text-muted-foreground">Gathering your reminders…</p>;
+    return <LoadingRows rows={4} meta />;
   }
 
   if (!groups.length) {
@@ -102,13 +103,13 @@ export function ReminderList({
           <div className="mb-3 flex items-center gap-3">
             <span
               className={cn(
-                "text-[11px] font-medium",
+                "text-micro font-medium",
                 group.key === "overdue" ? "text-destructive/80" : "text-muted-foreground/50",
               )}
             >
               {group.label}
             </span>
-            <span className="text-[10px] tabular-nums text-muted-foreground/40">
+            <span className="text-micro tabular-nums text-muted-foreground/40">
               {group.items.length}
             </span>
             <span className="h-px flex-1 bg-border" />
@@ -127,7 +128,7 @@ export function ReminderList({
                 >
                   <p
                     className={cn(
-                      "flow-prose text-[0.9975rem] leading-[1.65]",
+                      "flow-prose text-body leading-[1.65]",
                       message.is_completed && "line-through decoration-muted-foreground/50",
                     )}
                   >
@@ -135,7 +136,7 @@ export function ReminderList({
                   </p>
                   <span
                     className={cn(
-                      "mt-0.5 block font-mono text-[11px] tabular-nums",
+                      "mt-0.5 block font-mono text-micro tabular-nums",
                       group.key === "overdue" ? "text-destructive/80" : "text-muted-foreground/55",
                     )}
                   >
@@ -151,7 +152,7 @@ export function ReminderList({
                   </div>
                 )}
 
-                <div className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground/60">
+                <div className="flex shrink-0 items-center gap-1 text-micro text-muted-foreground/60">
                   {SNOOZE.map((option) => (
                     <button
                       key={option.label}

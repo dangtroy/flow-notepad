@@ -75,10 +75,10 @@ import { SuggestionsBell } from "./suggestions-bell";
 import { cn } from "@/lib/utils";
 
 const itemClass =
-  "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] text-muted-foreground transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
+  "flex h-8 items-center gap-2.5 rounded-md px-2 text-ui text-muted-foreground transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
 
 const sectionLabelClass =
-  "px-2.5 pb-1 pt-4 text-[10px] font-medium uppercase tracking-[0.09em] text-muted-foreground/50";
+  "px-2.5 pb-1 pt-4 text-micro font-medium uppercase tracking-[0.09em] text-muted-foreground/50";
 
 /**
  * Three places, not seven. Stream is everything; Tasks holds to-dos and
@@ -420,7 +420,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
                   }}
                   aria-pressed={sort === option.value}
                   className={cn(
-                    "flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-[13px] text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                    "flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-ui text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                     sort === option.value && "text-foreground",
                   )}
                 >
@@ -447,7 +447,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
             onChange={(event) => setQueryInput(event.target.value)}
             placeholder="Search notes"
             aria-label="Search notes"
-            className="w-full rounded-md border border-sidebar-border bg-background/40 py-1.5 pl-8 pr-2 text-[12.5px] text-foreground outline-none transition-colors placeholder:text-muted-foreground/45 focus:border-primary/40"
+            className="w-full rounded-md border border-sidebar-border bg-background/40 py-1.5 pl-8 pr-2 text-ui text-foreground outline-none transition-colors placeholder:text-muted-foreground/45 focus:border-primary/40"
           />
         </div>
       </div>
@@ -528,7 +528,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
                   onClick={() => section.kind === "group" && applyGroup(section)}
                   disabled={section.kind !== "group"}
                   className={cn(
-                    "flex min-w-0 flex-1 items-center gap-2 py-1 text-[11px] font-medium text-muted-foreground/60",
+                    "flex min-w-0 flex-1 items-center gap-2 py-1 text-micro font-medium text-muted-foreground/60",
                     section.kind === "group" && "transition-colors hover:text-foreground",
                   )}
                 >
@@ -556,7 +556,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
                 >
                   {section.tags.map((tag) => tagRow(tag, section))}
                   {section.tags.length === 0 && (
-                    <p className="px-2.5 text-[12px] leading-relaxed text-muted-foreground/45">
+                    <p className="px-2.5 text-meta leading-relaxed text-muted-foreground/45">
                       Drag tags here.
                     </p>
                   )}
@@ -567,7 +567,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         })}
 
         {visible.length === 0 && (
-          <p className="mt-5 px-2.5 text-[12px] leading-relaxed text-muted-foreground/45">
+          <p className="mt-5 px-2.5 text-meta leading-relaxed text-muted-foreground/45">
             Tags will appear here as your stream grows.
           </p>
         )}
@@ -595,7 +595,7 @@ export function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
               <MoreHorizontal className="h-4 w-4" />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="end" className="w-48 text-[12.5px]">
+          <DropdownMenuContent side="top" align="end" className="w-48 text-ui">
             <DropdownMenuItem
               onSelect={() => update({ theme: themeMode === "dark" ? "light" : "dark" })}
             >

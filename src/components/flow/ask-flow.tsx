@@ -83,7 +83,10 @@ export function AskFlowDialog({
   }, [open, initial]);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    scrollRef.current?.scrollTo({
+      top: scrollRef.current.scrollHeight,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
   }, [turns, pending]);
 
   async function send(question: string) {
@@ -115,9 +118,9 @@ export function AskFlowDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[min(720px,88dvh)] max-w-[680px] flex-col gap-0 overflow-hidden p-0 sm:rounded-xl">
         <div className="flex items-center gap-2 border-b border-border/70 px-4 py-3 pr-12">
-          <Sparkles className="h-4 w-4 text-primary" />
-          <DialogTitle className="text-[14px] font-medium">Ask Flow</DialogTitle>
-          <label className="ml-auto flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+          <Sparkles className="h-4 w-4 text-ai" />
+          <DialogTitle className="text-body-sm font-medium">Ask Flow</DialogTitle>
+          <label className="ml-auto flex items-center gap-1.5 text-ui text-muted-foreground">
             <span className="sr-only">Notes to search</span>
             {client && (
               <span
@@ -129,7 +132,7 @@ export function AskFlowDialog({
             <select
               value={tagId ?? ""}
               onChange={(event) => setTagId(event.target.value || null)}
-              className="h-9 max-w-[180px] cursor-pointer truncate rounded-md border border-border bg-surface px-2 text-[12.5px] text-foreground outline-none sm:h-7"
+              className="h-9 max-w-[180px] cursor-pointer truncate rounded-md border border-border bg-surface px-2 text-ui text-foreground outline-none sm:h-7"
             >
               <option value="">All notes</option>
               {clients.map((tag) => (
@@ -141,10 +144,13 @@ export function AskFlowDialog({
           </label>
         </div>
 
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4"
+        >
           {turns.length === 0 && !pending ? (
             <div className="flex flex-col gap-4 pt-2">
-              <p className="text-[14px] text-muted-foreground">
+              <p className="text-body-sm text-muted-foreground">
                 Ask anything about your notes{client ? ` for ${client.name}` : ""}. Answers link to
                 the notes they come from.
               </p>
@@ -160,7 +166,7 @@ export function AskFlowDialog({
                         inputRef.current?.focus();
                       } else void send(prompt);
                     }}
-                    className="inline-flex h-9 items-center rounded-full border border-border px-3 text-[12.5px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground sm:h-8"
+                    className="inline-flex h-9 items-center rounded-full border border-border px-3 text-ui text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground sm:h-8"
                   >
                     {recipe.label}
                   </button>
@@ -168,12 +174,12 @@ export function AskFlowDialog({
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-5" role="log" aria-live="polite">
               {turns.map((turn, index) =>
                 turn.role === "user" ? (
                   <p
                     key={index}
-                    className="self-end rounded-lg bg-elevated px-3 py-2 text-[14px] text-foreground"
+                    className="self-end rounded-lg bg-elevated px-3 py-2 text-body-sm text-foreground"
                   >
                     {turn.content}
                   </p>
@@ -183,7 +189,7 @@ export function AskFlowDialog({
               )}
               {pending && (
                 <p className="inline-flex items-center gap-2 font-mono text-micro text-ai">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-ai motion-safe:animate-pulse" />
                   Reading your notes…
                 </p>
               )}
@@ -210,9 +216,13 @@ export function AskFlowDialog({
               }
             }}
             placeholder={
-              turns.length ? "Ask a follow-up" : "What's open with GIMME? What did Adam need?"
+              turns.length ? "Ask a follow-up…" : "What’s open with GIMME? What did Adam need?"
             }
-            className="max-h-36 min-h-10 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2 text-[14px] text-foreground outline-none [field-sizing:content] focus:border-primary/60"
+            aria-label="Ask Flow"
+            name="question"
+            autoComplete="off"
+            enterKeyHint="send"
+            className="max-h-36 min-h-10 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2 text-body-sm text-foreground outline-none [field-sizing:content] focus:border-primary/60"
           />
           {turns.length > 0 && (
             <button
@@ -262,7 +272,7 @@ function Answer({ text, sources }: { text: string; sources: AskSource[] }) {
             type="button"
             onClick={() => setFocus(focus === n ? null : n)}
             className={cn(
-              "mx-0.5 inline-flex h-4 min-w-4 -translate-y-px items-center justify-center rounded px-1 align-middle font-mono text-[10px] transition-colors",
+              "mx-0.5 inline-flex h-4 min-w-4 -translate-y-px items-center justify-center rounded px-1 align-middle font-mono text-micro transition-colors",
               focus === n
                 ? "bg-primary text-primary-foreground"
                 : "bg-elevated text-ai-muted hover:text-foreground",
@@ -284,7 +294,7 @@ function Answer({ text, sources }: { text: string; sources: AskSource[] }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-1.5 text-[14.5px] leading-relaxed text-foreground">
+      <div className="flex flex-col gap-1.5 text-body-sm leading-relaxed text-foreground">
         {lines.map((line, index) => {
           const trimmed = line.trim();
           if (!trimmed) return <Fragment key={index} />;
@@ -303,7 +313,7 @@ function Answer({ text, sources }: { text: string; sources: AskSource[] }) {
           const heading = trimmed.match(/^#{1,4}\s+(.*)$/);
           if (heading) {
             return (
-              <p key={index} className="pt-1 text-[13px] font-medium text-muted-foreground">
+              <p key={index} className="pt-1 text-ui font-medium text-muted-foreground">
                 {heading[1]}
               </p>
             );
@@ -330,7 +340,7 @@ function Answer({ text, sources }: { text: string; sources: AskSource[] }) {
               type="button"
               onClick={() => setFocus(focus === index + 1 ? null : index + 1)}
               className={cn(
-                "flex gap-2 rounded-md px-1.5 py-1 text-left text-[12.5px] leading-snug transition-colors",
+                "flex gap-2 rounded-md px-1.5 py-1 text-left text-ui leading-snug transition-colors",
                 focus === index + 1
                   ? "bg-primary/10 text-foreground"
                   : "text-muted-foreground hover:text-foreground",

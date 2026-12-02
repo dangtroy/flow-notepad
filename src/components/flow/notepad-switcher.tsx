@@ -59,7 +59,7 @@ export function NotepadSwitcher({ onNavigate }: { onNavigate?: (() => void) | un
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-label="Switch notepad"
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-ui text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
       >
         <span
           aria-hidden
@@ -85,7 +85,7 @@ export function NotepadSwitcher({ onNavigate }: { onNavigate?: (() => void) | un
                   onNavigate?.();
                 }}
                 className={cn(
-                  "flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                  "flex w-full items-center gap-2 px-3 py-1.5 text-left text-ui text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                   notepad.id === activeId && "text-foreground",
                 )}
               >
@@ -113,7 +113,7 @@ export function NotepadSwitcher({ onNavigate }: { onNavigate?: (() => void) | un
                     if (event.key === "Escape") setCreating(false);
                   }}
                   placeholder="Notepad name"
-                  className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-[13px] outline-none focus:border-ring"
+                  className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-ui outline-none focus:border-ring"
                 />
                 <div className="flex flex-wrap gap-1">
                   {NOTEPAD_ICONS.map((option) => (
@@ -152,7 +152,7 @@ export function NotepadSwitcher({ onNavigate }: { onNavigate?: (() => void) | un
                   type="button"
                   disabled={busy || !name.trim()}
                   onClick={() => void handleCreate()}
-                  className="w-full rounded-md bg-primary px-2 py-1.5 text-[13px] text-primary-foreground disabled:opacity-50"
+                  className="w-full rounded-md bg-primary px-2 py-1.5 text-ui text-primary-foreground disabled:opacity-50"
                 >
                   Create notepad
                 </button>
@@ -161,7 +161,7 @@ export function NotepadSwitcher({ onNavigate }: { onNavigate?: (() => void) | un
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-ui text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               >
                 <Plus className="h-3.5 w-3.5" />
                 New notepad

@@ -29,7 +29,7 @@ export function TagLink({
       onClick={(event) => event.stopPropagation()}
       title={`Show only ${tag.name}`}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-1.5 py-[1px] font-mono text-[10px] leading-[14px] tracking-[0.01em] transition-colors",
+        "inline-flex items-center gap-1 rounded-full border px-1.5 py-[1px] font-mono text-micro leading-[14px] tracking-[0.01em] transition-colors",
         muted ? "text-ai-muted" : "text-ai",
         className,
       )}

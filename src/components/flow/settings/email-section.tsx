@@ -65,7 +65,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
           setTimeout(() => setCopied(false), 1500);
         });
       }}
-      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-[12.5px] text-foreground hover:bg-elevated"
+      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-ui text-foreground hover:bg-elevated"
     >
       {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
       {copied ? "Copied" : label}
@@ -104,7 +104,7 @@ export function EmailSection() {
   const current = status.data?.status ?? null;
 
   return (
-    <div className="flex flex-col gap-4 text-[13.5px]">
+    <div className="flex flex-col gap-4 text-body-sm">
       <p className="text-muted-foreground">
         Add the label <strong className="text-foreground">Flow</strong> to any email in Gmail (on
         your computer or phone) and within 5 minutes it becomes a note: tagged to the right client,
@@ -125,14 +125,14 @@ export function EmailSection() {
           <button
             type="button"
             onClick={() => makeKey.mutate()}
-            className="h-8 rounded-md px-2.5 text-[12.5px] text-muted-foreground hover:bg-elevated hover:text-foreground"
+            className="h-8 rounded-md px-2.5 text-ui text-muted-foreground hover:bg-elevated hover:text-foreground"
           >
             New key
           </button>
           <button
             type="button"
             onClick={() => stop.mutate()}
-            className="h-8 rounded-md px-2.5 text-[12.5px] text-destructive hover:bg-destructive/10"
+            className="h-8 rounded-md px-2.5 text-ui text-destructive hover:bg-destructive/10"
           >
             Turn off
           </button>
@@ -144,7 +144,7 @@ export function EmailSection() {
           type="button"
           onClick={() => makeKey.mutate()}
           disabled={makeKey.isPending}
-          className="self-start rounded-lg bg-primary px-4 py-2 text-[13px] font-medium text-primary-foreground disabled:opacity-60"
+          className="self-start rounded-lg bg-primary px-4 py-2 text-ui font-medium text-primary-foreground disabled:opacity-60"
         >
           {makeKey.isPending ? "Setting up…" : "Set up Email to Flow"}
         </button>
@@ -152,7 +152,7 @@ export function EmailSection() {
 
       {key && (
         <div className="flex flex-col gap-3">
-          <p className="rounded-md border border-warning/40 bg-warning/10 p-2.5 text-[12.5px] text-foreground">
+          <p className="rounded-md border border-warning/40 bg-warning/10 p-2.5 text-ui text-foreground">
             Your private key is inside the script below. It's shown only now: if you lose it, make a
             new one. Anyone with it can add notes to your Flow, so don't share it.
           </p>
@@ -180,7 +180,7 @@ export function EmailSection() {
           <div className="flex gap-2">
             <CopyButton text={appsScript(key)} label="Copy script" />
           </div>
-          <pre className="max-h-56 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
+          <pre className="max-h-56 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-micro leading-relaxed text-muted-foreground">
             {appsScript(key).replace(key, `${key.slice(0, 8)}…${key.slice(-4)}`)}
           </pre>
           <button

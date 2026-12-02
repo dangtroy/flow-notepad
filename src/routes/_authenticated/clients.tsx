@@ -13,6 +13,7 @@ import { useActiveNotepadId } from "@/lib/use-notepad";
 import { cn } from "@/lib/utils";
 import { getClientsOutline } from "@/lib/views.functions";
 import type { OutlineItem, OutlineSection } from "@/lib/views.server";
+import { LoadingRows } from "@/components/flow/loading-rows";
 
 export const Route = createFileRoute("/_authenticated/clients")({
   head: () => ({ meta: [{ title: "Clients — Flow" }] }),
@@ -48,7 +49,7 @@ function ClientsPage() {
                 <a
                   key={section.tag.id}
                   href={`#${anchorId(section.tag.id)}`}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-[12.5px] text-muted-foreground"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-ui text-muted-foreground"
                 >
                   <Dot color={section.tag.color} />
                   {section.tag.name}
@@ -59,7 +60,7 @@ function ClientsPage() {
           )}
 
           {outline.isPending ? (
-            <p className="font-mono text-micro text-ai-muted">loading…</p>
+            <LoadingRows rows={5} marker />
           ) : sections.length === 0 ? (
             <p className="font-mono text-micro text-ai-muted">
               no clients yet · tag notes with a client and they appear here
@@ -77,7 +78,7 @@ function ClientsPage() {
                 <a
                   key={section.tag.id}
                   href={`#${anchorId(section.tag.id)}`}
-                  className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+                  className="flex items-center gap-2 rounded-md px-2 py-1.5 text-ui text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
                 >
                   <Dot color={section.tag.color} />
                   <span className="min-w-0 flex-1 truncate">{section.tag.name}</span>
@@ -147,7 +148,7 @@ function ClientSection({ section }: { section: OutlineSection }) {
 const FLAG_TONE: Record<OutlineFlag["kind"], string> = {
   due: "text-ai-muted",
   untouched: "text-warning",
-  question: "text-primary",
+  question: "text-ai",
   dates: "text-ai-muted",
 };
 
@@ -173,7 +174,7 @@ function OutlineRow({ item }: { item: OutlineItem }) {
           type="button"
           role="checkbox"
           aria-checked={item.isCompleted}
-          aria-label={item.isCompleted ? "Mark as not done" : "Mark as done"}
+          aria-label={`${item.isCompleted ? "Mark as not done" : "Mark done"}: ${item.content.slice(0, 60)}`}
           onClick={() => void toggle()}
           className={cn(
             "mt-[4px] inline-flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-[4px] border transition-colors max-sm:h-5 max-sm:w-5",
@@ -192,7 +193,7 @@ function OutlineRow({ item }: { item: OutlineItem }) {
       )}
       <span
         className={cn(
-          "min-w-0 flex-1 text-[14px] leading-relaxed text-foreground",
+          "min-w-0 flex-1 text-body-sm leading-relaxed text-foreground",
           item.isCompleted && "text-muted-foreground line-through",
         )}
       >

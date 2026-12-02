@@ -16,6 +16,7 @@ import { tagAccent } from "@/lib/tag-colors";
 import { useActiveNotepadId } from "@/lib/use-notepad";
 import { setTagIsClient } from "@/lib/views.functions";
 import { fieldClass, SettingsField, SettingsHint } from "./settings-primitives";
+import { LoadingRows } from "@/components/flow/loading-rows";
 
 const MEMORY_KEY = ["memory"] as const;
 
@@ -75,7 +76,7 @@ export function MemorySection() {
             type="button"
             onClick={() => void runLearning()}
             disabled={learning}
-            className="inline-flex h-8 items-center rounded-md border border-border px-3 text-[12.5px] text-foreground hover:bg-elevated disabled:opacity-50"
+            className="inline-flex h-8 items-center rounded-md border border-border px-3 text-ui text-foreground hover:bg-elevated disabled:opacity-50"
           >
             {learning ? "Learning…" : "Learn now"}
           </button>
@@ -86,8 +87,8 @@ export function MemorySection() {
       </div>
 
       <section className="space-y-2">
-        <h3 className="text-[13px] font-medium text-foreground">Clients</h3>
-        {memory.isPending && <p className="font-mono text-micro text-ai-muted">loading…</p>}
+        <h3 className="text-ui font-medium text-foreground">Clients</h3>
+        {memory.isPending && <LoadingRows rows={3} />}
         <ul className="divide-y divide-border/60 rounded-lg border border-border">
           {clients.map((client) => (
             <ClientRow key={client.tagId} client={client} onChanged={refresh} />
@@ -152,7 +153,7 @@ function ClientRow({ client, onChanged }: { client: MemoryTag; onChanged: () => 
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="min-w-0 flex-1 truncate text-left text-[13px] text-foreground"
+          className="min-w-0 flex-1 truncate text-left text-ui text-foreground"
           aria-expanded={open}
         >
           {client.name}
@@ -241,7 +242,7 @@ function GlossaryEditor({
 
   return (
     <section className="space-y-2">
-      <h3 className="text-[13px] font-medium text-foreground">Your shorthand</h3>
+      <h3 className="text-ui font-medium text-foreground">Your shorthand</h3>
       <ul className="divide-y divide-border/60 rounded-lg border border-border">
         {entries.length === 0 && (
           <li className="px-3 py-2 font-mono text-micro text-ai-muted">
@@ -250,9 +251,9 @@ function GlossaryEditor({
         )}
         {entries.map((entry) => (
           <li key={entry.id} className="flex items-center gap-3 px-3 py-1.5">
-            <span className="font-mono text-[12.5px] text-foreground">{entry.term}</span>
+            <span className="font-mono text-ui text-foreground">{entry.term}</span>
             <span className="text-muted-foreground">→</span>
-            <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">
+            <span className="min-w-0 flex-1 truncate text-ui text-foreground">
               {entry.expansion}
             </span>
             <span className="font-mono text-micro text-ai-muted">
@@ -287,7 +288,7 @@ function GlossaryEditor({
         />
         <button
           type="submit"
-          className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-[12.5px] font-medium text-primary-foreground"
+          className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-ui font-medium text-primary-foreground"
         >
           Add
         </button>

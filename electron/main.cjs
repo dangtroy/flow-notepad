@@ -139,7 +139,7 @@ function createCaptureWindow() {
     fullscreenable: false,
     skipTaskbar: true,
     alwaysOnTop: true,
-    backgroundColor: "#262624",
+    backgroundColor: "#1b1e27",
     webPreferences: webPreferences(),
   });
   // Appears over whatever is on screen, including full-screen apps.
@@ -244,7 +244,7 @@ function openStream() {
       minHeight: 400,
       show: false,
       title: "Flow",
-      backgroundColor: "#262624",
+      backgroundColor: "#1b1e27",
       webPreferences: webPreferences(),
     });
     keepNavigationInsideFlow(streamWin.webContents);

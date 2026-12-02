@@ -7,6 +7,7 @@ import { sanitizeHtml, textToHtml } from "@/lib/rich-text";
 import { cn, timeAgo } from "@/lib/utils";
 import { MessageEditor } from "./message";
 import { TagLink } from "./tag-chip";
+import { LoadingRows } from "@/components/flow/loading-rows";
 
 type Group = { key: string; label: string; notes: FlowMessage[] };
 
@@ -61,12 +62,12 @@ export function ReferenceList({
   const groups = useMemo(() => groupReferenceNotes(notes), [notes]);
 
   if (isPending) {
-    return <p className="py-10 text-center text-[13px] text-muted-foreground/60">Loading…</p>;
+    return <LoadingRows rows={5} meta className="py-4" />;
   }
 
   if (!groups.length) {
     return (
-      <p className="py-16 text-center text-[13px] leading-relaxed text-muted-foreground/70">
+      <p className="py-16 text-center text-ui leading-relaxed text-muted-foreground/70">
         Nothing kept here yet. Save a thought as Reference and it lives here, grouped by tag.
       </p>
     );
@@ -77,7 +78,7 @@ export function ReferenceList({
       {groups.map((group) => (
         <section key={group.key}>
           <div className="mb-1.5 flex items-center gap-3">
-            <h2 className="text-[11px] font-medium text-ai">{group.label}</h2>
+            <h2 className="text-micro font-medium text-ai">{group.label}</h2>
             <span className="font-mono text-micro tabular-nums text-ai-muted">
               {group.notes.length}
             </span>

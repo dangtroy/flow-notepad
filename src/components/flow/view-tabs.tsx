@@ -30,7 +30,7 @@ export function ViewTabs<T extends string>({
             aria-selected={selected}
             onClick={() => onSelect(tab.value)}
             className={cn(
-              "inline-flex h-7 items-center gap-2 rounded-md px-3 text-[12.5px] transition-colors duration-150",
+              "inline-flex h-7 items-center gap-2 rounded-md px-3 text-ui transition-colors duration-150",
               selected
                 ? "bg-elevated text-foreground"
                 : "text-muted-foreground hover:text-foreground",

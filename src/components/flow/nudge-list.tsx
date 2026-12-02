@@ -10,6 +10,7 @@ import { listNudges, respondToNudge } from "@/lib/nudges.functions";
 import type { Nudge, NudgeAction } from "@/lib/nudges.server";
 import { useActiveNotepadId } from "@/lib/use-notepad";
 import { tagsKey } from "@/lib/use-tags";
+import { LoadingRows } from "@/components/flow/loading-rows";
 
 /**
  * "Flow noticed": one-line questions in mono, each with its own actions.
@@ -111,7 +112,7 @@ export function NudgeList({ limit = 5 }: { limit?: number }) {
   const nudgeItems = (nudges.data?.nudges ?? []).slice(0, limit);
   const suggestionItems = (suggestions.data ?? []).slice(0, Math.max(0, limit - nudgeItems.length));
   if (nudges.isPending && suggestions.isPending) {
-    return <p className="py-2 font-mono text-micro text-ai-muted">loading…</p>;
+    return <LoadingRows rows={2} />;
   }
   if (!nudgeItems.length && !suggestionItems.length) {
     return <p className="py-2 font-mono text-micro text-ai-muted">nothing right now</p>;
@@ -129,7 +130,7 @@ export function NudgeList({ limit = 5 }: { limit?: number }) {
               : "Merge";
         return (
           <li key={nudge.id} className="flex flex-col gap-1.5 py-2 first:pt-0">
-            <p className="font-mono text-[12px] leading-snug text-ai">{nudge.question}</p>
+            <p className="font-mono text-meta leading-snug text-ai">{nudge.question}</p>
             {answering === nudge.id ? (
               <form
                 className="flex flex-col gap-1"
@@ -150,9 +151,9 @@ export function NudgeList({ limit = 5 }: { limit?: number }) {
                   }}
                   placeholder={nudge.kind === "follow_up" ? "eli, friday 3pm" : "add the detail"}
                   aria-label="Your answer"
-                  className="h-9 w-full rounded-md border border-border bg-transparent px-2 text-[13px] text-foreground outline-none focus:border-ring sm:h-7"
+                  className="h-9 w-full rounded-md border border-border bg-transparent px-2 text-ui text-foreground outline-none focus:border-ring sm:h-7"
                 />
-                {answerError && <p className="text-[12px] text-destructive">{answerError}</p>}
+                {answerError && <p className="text-meta text-destructive">{answerError}</p>}
                 <div className="flex gap-1.5">
                   <NudgeButton
                     primary
@@ -203,7 +204,7 @@ export function NudgeList({ limit = 5 }: { limit?: number }) {
       })}
       {suggestionItems.map((suggestion) => (
         <li key={suggestion.id} className="flex flex-col gap-1.5 py-2 first:pt-0">
-          <p className="font-mono text-[12px] leading-snug text-ai">
+          <p className="font-mono text-meta leading-snug text-ai">
             new tag “{suggestion.name}”? · {suggestion.message_count} notes
           </p>
           <div className="flex gap-1.5">
@@ -242,8 +243,8 @@ export function NudgeButton({
       onClick={onClick}
       className={
         primary
-          ? "inline-flex h-9 items-center rounded-md bg-primary px-2.5 text-[12px] font-medium text-primary-foreground hover:brightness-110 disabled:opacity-50 sm:h-6"
-          : "inline-flex h-9 items-center rounded-md border border-border px-2.5 text-[12px] text-muted-foreground hover:text-foreground disabled:opacity-50 sm:h-6"
+          ? "inline-flex h-9 items-center rounded-md bg-primary px-2.5 text-meta font-medium text-primary-foreground hover:brightness-110 disabled:opacity-50 sm:h-6"
+          : "inline-flex h-9 items-center rounded-md border border-border px-2.5 text-meta text-muted-foreground hover:text-foreground disabled:opacity-50 sm:h-6"
       }
     >
       {children}

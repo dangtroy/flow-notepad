@@ -12,6 +12,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { useEffect, useState, type ReactNode } from "react";
 
 import { cacheOptions } from "@/lib/query-cache";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { registerServiceWorker } from "@/lib/pwa";
 
@@ -84,14 +85,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "theme-color", content: "#262624" },
+      // The browser and status bar match the app's own background.
+      { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#1b1e27" },
+      { name: "theme-color", media: "(prefers-color-scheme: light)", content: "#1b1e27" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Flow" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
 
       {
         name: "viewport",
-        content: "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover",
+        content:
+          "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
       },
 
       { title: "Flow — one continuous stream of your thoughts" },
@@ -134,7 +138,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400..600&family=Inter:wght@400..600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400..600&display=swap",
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
@@ -175,11 +179,11 @@ function RootComponent() {
   const [persistOptions] = useState(cacheOptions);
 
   const body = (
-    <>
+    <TooltipProvider delayDuration={400} skipDelayDuration={300}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="top-center" />
-    </>
+    </TooltipProvider>
   );
   return persistOptions ? (
     <PersistQueryClientProvider

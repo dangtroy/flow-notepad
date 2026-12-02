@@ -107,7 +107,7 @@ export function AppearanceSettings() {
       {/* Everything beyond the basics is tucked away until wanted. */}
       <Accordion type="single" collapsible className="mt-1">
         <AccordionItem value="more" className="border-b-0">
-          <AccordionTrigger className="py-2.5 text-[13px] text-muted-foreground hover:no-underline">
+          <AccordionTrigger className="py-2.5 text-ui text-muted-foreground hover:no-underline">
             Layout &amp; borders
           </AccordionTrigger>
           <AccordionContent>

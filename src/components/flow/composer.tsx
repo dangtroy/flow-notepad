@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowUp, ImagePlus, Plus, Sparkles, Type, X } from "lucide-react";
+import { ArrowUp, ImagePlus, Loader2, Plus, Type, X } from "lucide-react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { FOCUS_COMPOSER_EVENT } from "./top-nav";
 import { VoiceButton } from "./voice-button";
@@ -40,6 +40,7 @@ import {
   useFlowEditor,
   type TagToken,
 } from "./rich-editor";
+import { IconTip } from "@/components/flow/icon-tip";
 
 export type CleanupMeta = { originalHtml: string; cleanedHtml: string } | null;
 
@@ -497,16 +498,22 @@ export function Composer({
 
   return (
     <div className={variant === "dock" ? "border-t border-border bg-surface" : undefined}>
-      <div className={variant === "dock" ? "flow-shell px-5 pb-5 pt-3.5 sm:px-8" : undefined}>
+      <div
+        className={
+          variant === "dock"
+            ? "flow-shell px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3.5 sm:px-8"
+            : undefined
+        }
+      >
         {replyingTo && (
-          <div className="mb-2 flex items-center gap-2 text-[12px] text-muted-foreground">
+          <div className="mb-2 flex items-center gap-2 text-meta text-muted-foreground">
             <span className="h-3.5 w-px shrink-0 bg-border-strong" aria-hidden />
             <span className="min-w-0 flex-1 truncate">Replying to: “{replyingTo.preview}”</span>
             <button
               type="button"
               onClick={onCancelReply}
               aria-label="Cancel reply"
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground"
+              className="relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-foreground"
             >
               <X className="h-3 w-3" />
             </button>
@@ -525,7 +532,7 @@ export function Composer({
                     style={{ backgroundColor: tagAccent(tag.color) }}
                   />
                   <span
-                    className="font-mono text-[11px] leading-none"
+                    className="font-mono text-micro leading-none"
                     style={{ color: tagAccent(tag.color) }}
                   >
                     {tag.name}
@@ -534,7 +541,7 @@ export function Composer({
                     type="button"
                     aria-label={`Remove ${tag.name}`}
                     onClick={() => setPendingTagIds((ids) => ids.filter((id) => id !== tagId))}
-                    className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm text-muted-foreground/50 transition-colors hover:text-foreground"
+                    className="relative inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm text-muted-foreground/50 transition-colors after:absolute after:-inset-2.5 after:content-[''] hover:text-foreground"
                   >
                     <X className="h-2.5 w-2.5 [stroke-width:1.6]" />
                   </button>
@@ -545,7 +552,7 @@ export function Composer({
         )}
         {/* A time written into the note is offered as a reminder before sending. */}
         {reminderAt && (
-          <div className="mb-2 flex items-center gap-2 text-[11.5px] text-muted-foreground">
+          <div className="mb-2 flex items-center gap-2 text-micro text-muted-foreground">
             <AlarmGlyph />
             <span className="min-w-0 truncate">
               Remind me <span className="text-foreground">{reminderChipLabel(reminderAt)}</span>
@@ -557,7 +564,7 @@ export function Composer({
               type="button"
               onClick={() => setReminderOff(true)}
               aria-label="Don’t set a reminder"
-              className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-muted-foreground/60 transition-colors hover:text-foreground"
+              className="relative inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-muted-foreground/60 transition-colors after:absolute after:-inset-2.5 after:content-[''] hover:text-foreground"
             >
               <X className="h-2.5 w-2.5 [stroke-width:1.6]" />
             </button>
@@ -593,7 +600,7 @@ export function Composer({
           )}
         >
           {dropping && (
-            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/70 text-[12px] text-muted-foreground">
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/70 text-meta text-muted-foreground">
               <span className="inline-flex items-center gap-2">
                 <ImagePlus className="h-3.5 w-3.5" />
                 Drop images to add them to this note
@@ -614,7 +621,7 @@ export function Composer({
                   }}
                   onMouseEnter={() => setActiveIndex(index)}
                   className={cn(
-                    "flex w-full items-center gap-2 px-3 py-1.5 text-left font-mono text-[11.5px] transition-colors",
+                    "flex w-full items-center gap-2 px-3 py-1.5 text-left font-mono text-micro transition-colors",
                     index === activeIndex ? "bg-accent text-foreground" : "text-muted-foreground",
                   )}
                 >
@@ -635,7 +642,7 @@ export function Composer({
                   }}
                   onMouseEnter={() => setActiveIndex(suggestions.length)}
                   className={cn(
-                    "flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11.5px] transition-colors",
+                    "flex w-full items-center gap-2 px-3 py-1.5 text-left text-micro transition-colors",
                     activeIndex === suggestions.length
                       ? "bg-accent text-foreground"
                       : "text-muted-foreground",
@@ -652,7 +659,8 @@ export function Composer({
 
           <div
             className={cn(
-              "grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out",
+              // Rows switch at once (no resizing the dock every frame); the toolbar fades in.
+              "grid overflow-hidden transition-opacity duration-150 ease-out",
               showToolbar ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
             )}
           >
@@ -673,7 +681,7 @@ export function Composer({
               <ul className="flex flex-col gap-2.5">
                 {smartPreview.notes.map((note, index) => (
                   <li key={index} className="flex flex-col gap-0.5">
-                    <p className="whitespace-pre-wrap text-[14px] leading-snug text-foreground">
+                    <p className="whitespace-pre-wrap text-body-sm leading-snug text-foreground">
                       {note.text}
                     </p>
                     <p className="font-mono text-micro text-primary">{smartAnnotation(note)}</p>
@@ -714,27 +722,30 @@ export function Composer({
 
           <div className="flex items-center justify-between gap-3 px-3 pb-2.5 pt-1">
             <div className="flex min-w-0 items-center gap-0.5">
-              <button
-                type="button"
-                aria-label="Formatting"
-                aria-pressed={pinnedToolbar}
-                onClick={() => setPinnedToolbar((value) => !value)}
-                className={cn(
-                  "inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-elevated hover:text-foreground",
-                  pinnedToolbar && "bg-elevated text-foreground",
-                )}
-              >
-                <Type className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                aria-label="Add image"
-                title="Add an image — or drop one in"
-                onClick={() => editor && pickImages(editor)}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-elevated hover:text-foreground"
-              >
-                <ImagePlus className="h-3.5 w-3.5" />
-              </button>
+              <IconTip label="Formatting" side="top">
+                <button
+                  type="button"
+                  aria-label="Formatting"
+                  aria-pressed={pinnedToolbar}
+                  onClick={() => setPinnedToolbar((value) => !value)}
+                  className={cn(
+                    "inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-elevated hover:text-foreground max-sm:h-9 max-sm:w-9",
+                    pinnedToolbar && "bg-elevated text-foreground",
+                  )}
+                >
+                  <Type className="h-3.5 w-3.5" />
+                </button>
+              </IconTip>
+              <IconTip label="Add an image, or drop one in" side="top">
+                <button
+                  type="button"
+                  aria-label="Add image"
+                  onClick={() => editor && pickImages(editor)}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-elevated hover:text-foreground max-sm:h-9 max-sm:w-9"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                </button>
+              </IconTip>
               <VoiceButton onText={insertSpoken} />
               {hint.length > 0 && !smartPreview && (
                 <span
@@ -751,7 +762,7 @@ export function Composer({
               <div
                 role="radiogroup"
                 aria-label="Cleanup mode"
-                className="inline-flex items-center rounded-md border border-border p-0.5"
+                className="inline-flex items-center rounded-md bg-elevated/40 p-0.5"
               >
                 {CLEANUP_MODES.map((option) => (
                   <button
@@ -762,7 +773,7 @@ export function Composer({
                     title={option.hint}
                     onClick={() => chooseMode(option.value)}
                     className={cn(
-                      "inline-flex h-8 items-center rounded px-2 text-[11.5px] transition-colors duration-150 sm:h-6",
+                      "inline-flex h-8 items-center rounded px-2 text-micro transition-colors duration-150 sm:h-6",
                       mode === option.value
                         ? "bg-elevated text-foreground"
                         : "text-muted-foreground hover:text-foreground",
@@ -779,17 +790,17 @@ export function Composer({
                 disabled={isEmpty || cleaning}
                 onClick={() => void submit()}
                 className={cn(
-                  "inline-flex h-8 items-center justify-center gap-1.5 rounded-full transition-all duration-150",
+                  "pressable inline-flex h-8 items-center justify-center gap-1.5 rounded-full",
                   cleaning ? "px-3 bg-primary text-primary-foreground" : "w-8",
                   !cleaning &&
                     (isEmpty
                       ? "bg-elevated text-muted-foreground/50"
-                      : "bg-primary text-primary-foreground hover:brightness-110"),
+                      : "bg-primary text-primary-foreground hover:bg-primary/90"),
                 )}
               >
                 {cleaning ? (
                   <>
-                    <Sparkles className="h-3.5 w-3.5 animate-pulse" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     <span className="font-mono text-micro tracking-[0.01em]">
                       {mode === "smart" ? "Thinking…" : "Cleaning…"}
                     </span>

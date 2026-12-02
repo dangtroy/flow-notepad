@@ -24,7 +24,7 @@ function Badge({ value }: { value: number }) {
 function SectionLabel({ children, count }: { children: React.ReactNode; count?: number }) {
   return (
     <div className="mb-2 flex items-center gap-2">
-      <span className="text-[11px] font-medium text-muted-foreground/60">{children}</span>
+      <span className="text-micro font-medium text-muted-foreground/60">{children}</span>
       {count !== undefined && <Badge value={count} />}
     </div>
   );
@@ -88,7 +88,7 @@ export function AttentionRail({
         </button>
         {total > 0 && <Badge value={total} />}
         <span
-          className="mt-1 text-[11px] font-medium text-muted-foreground/60"
+          className="mt-1 text-micro font-medium text-muted-foreground/60"
           style={{ writingMode: "vertical-rl" }}
         >
           Needs Attention
@@ -112,14 +112,14 @@ export function AttentionRail({
       )}
     >
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
-        <span className="flex-1 text-[11px] font-medium text-muted-foreground/60">
+        <span className="flex-1 text-micro font-medium text-muted-foreground/60">
           Needs Attention
         </span>
         {!embedded && (
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+            className="flex items-center gap-1 rounded-md px-1.5 py-1 text-micro text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
           >
             Hide
             <ChevronRight className="h-3.5 w-3.5" />
@@ -131,7 +131,7 @@ export function AttentionRail({
         <section>
           <SectionLabel count={reminders.length}>Reminders</SectionLabel>
           {reminders.length === 0 ? (
-            <p className="text-[12px] text-muted-foreground/60">Nothing waiting on you.</p>
+            <p className="text-meta text-muted-foreground/60">Nothing waiting on you.</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {shownReminders.map((message) => {
@@ -150,22 +150,22 @@ export function AttentionRail({
                           overdue ? "bg-destructive" : "bg-muted-foreground/40",
                         )}
                       />
-                      <span className="text-[11px] font-medium text-ai">
+                      <span className="text-micro font-medium text-ai">
                         {overdue ? "Overdue" : `Reminder · ${timeAgo(at)}`}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => onJump(message.id)}
-                      className="mt-1.5 block w-full text-left text-[12.5px] leading-relaxed text-foreground/90 transition-colors hover:text-foreground"
+                      className="mt-1.5 block w-full text-left text-ui leading-relaxed text-foreground/90 transition-colors hover:text-foreground"
                     >
                       <span className="line-clamp-3">{message.content || "Empty note"}</span>
                     </button>
-                    <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground/60">
+                    <p className="mt-1 flex items-center gap-1 text-micro text-muted-foreground/60">
                       <Bell className="h-3 w-3" />
                       {reminderLabel(at)}
                     </p>
-                    <div className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <div className="mt-2 flex items-center gap-1 text-micro text-muted-foreground">
                       {SNOOZE.map((option) => (
                         <button
                           key={option.label}
@@ -212,7 +212,7 @@ export function AttentionRail({
             <button
               type="button"
               onClick={() => setAllReminders((value) => !value)}
-              className="mt-2 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+              className="mt-2 text-micro text-muted-foreground transition-colors hover:text-foreground"
             >
               {allReminders ? "Show fewer" : `${reminders.length - PREVIEW} more reminders`}
             </button>
@@ -222,7 +222,7 @@ export function AttentionRail({
         <section>
           <SectionLabel count={pinned.length}>Pinned</SectionLabel>
           {pinned.length === 0 ? (
-            <p className="text-[12px] text-muted-foreground/60">Nothing pinned.</p>
+            <p className="text-meta text-muted-foreground/60">Nothing pinned.</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {shownPinned.map((message) => (
@@ -235,13 +235,13 @@ export function AttentionRail({
                       aria-hidden
                       className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/40"
                     />
-                    <span className="text-[11px] font-medium text-ai">Pinned</span>
+                    <span className="text-micro font-medium text-ai">Pinned</span>
                     <button
                       type="button"
                       onClick={() => onUnpin(message)}
                       aria-label="Unpin"
                       title="Unpin"
-                      className="ml-auto rounded p-1 text-muted-foreground opacity-0 transition-all hover:bg-elevated hover:text-foreground group-hover:opacity-100"
+                      className="ml-auto rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-elevated hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                     >
                       <PinOff className="h-3.5 w-3.5" />
                     </button>
@@ -249,11 +249,11 @@ export function AttentionRail({
                   <button
                     type="button"
                     onClick={() => onJump(message.id)}
-                    className="mt-1.5 block w-full text-left text-[12.5px] leading-relaxed text-foreground/90 transition-colors hover:text-foreground"
+                    className="mt-1.5 block w-full text-left text-ui leading-relaxed text-foreground/90 transition-colors hover:text-foreground"
                   >
                     <span className="line-clamp-3">{message.content || "Empty note"}</span>
                   </button>
-                  <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground/60">
+                  <p className="mt-1 flex items-center gap-1 text-micro text-muted-foreground/60">
                     <Pin className="h-3 w-3" />
                     {dayTime(message.pinned_at ?? message.created_at)}
                   </p>
@@ -265,7 +265,7 @@ export function AttentionRail({
             <button
               type="button"
               onClick={() => setAllPinned((value) => !value)}
-              className="mt-2 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+              className="mt-2 text-micro text-muted-foreground transition-colors hover:text-foreground"
             >
               {allPinned ? "Show fewer" : `${pinned.length - PREVIEW} more pinned`}
             </button>
@@ -274,7 +274,7 @@ export function AttentionRail({
 
         <section>
           <SectionLabel>This Week</SectionLabel>
-          <dl className="flex flex-col gap-1.5 text-[12px]">
+          <dl className="flex flex-col gap-1.5 text-meta">
             {[
               { label: "Captured", value: stats.captured },
               { label: "Completed", value: stats.completed },

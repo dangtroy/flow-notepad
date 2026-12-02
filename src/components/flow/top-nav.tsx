@@ -5,6 +5,7 @@ import { FlowLogo } from "@/components/flow/flow-logo";
 import { NotepadSwitcher } from "@/components/flow/notepad-switcher";
 import { useSettingsDialog } from "@/lib/use-settings-dialog";
 import { cn } from "@/lib/utils";
+import { IconTip } from "@/components/flow/icon-tip";
 
 const VIEWS = [
   { to: "/", label: "Pad" },
@@ -31,7 +32,7 @@ export function TopNav({
   const onStream = pathname.startsWith("/stream");
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border/70 px-2 sm:h-12 sm:px-4">
+    <header className="flex h-[calc(3.5rem+env(safe-area-inset-top,0px))] shrink-0 items-center gap-2 border-b border-border/70 px-2 pt-[env(safe-area-inset-top,0px)] sm:h-[calc(3rem+env(safe-area-inset-top,0px))] sm:px-4">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         {onStream && onOpenDrawer && (
           <button
@@ -70,7 +71,7 @@ export function TopNav({
               to={view.to}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex h-10 items-center rounded-md px-2.5 text-[13px] sm:px-3.5 transition-colors duration-150 sm:h-8",
+                "inline-flex h-10 items-center rounded-md px-2.5 text-ui sm:px-3.5 transition-colors duration-150 sm:h-8",
                 active
                   ? "bg-elevated text-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -83,23 +84,27 @@ export function TopNav({
       </nav>
 
       <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          aria-label="Search (⌘K)"
-          className="inline-flex h-11 items-center gap-2 rounded-lg px-3 text-[12.5px] text-muted-foreground hover:bg-elevated hover:text-foreground sm:h-8"
-        >
-          <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-          <span className="hidden font-mono text-micro text-ai-muted lg:inline">⌘K</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => openSettings()}
-          aria-label="Settings"
-          className="hidden h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-elevated hover:text-foreground sm:inline-flex"
-        >
-          <Settings className="h-3.5 w-3.5" />
-        </button>
+        <IconTip label="Search · ⌘K">
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label="Search (⌘K)"
+            className="inline-flex h-11 items-center gap-2 rounded-lg px-3 text-ui text-muted-foreground hover:bg-elevated hover:text-foreground sm:h-8"
+          >
+            <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+            <span className="hidden font-mono text-micro text-ai-muted lg:inline">⌘K</span>
+          </button>
+        </IconTip>
+        <IconTip label="Settings">
+          <button
+            type="button"
+            onClick={() => openSettings()}
+            aria-label="Settings"
+            className="hidden h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-elevated hover:text-foreground sm:inline-flex"
+          >
+            <Settings className="h-3.5 w-3.5" />
+          </button>
+        </IconTip>
       </div>
     </header>
   );

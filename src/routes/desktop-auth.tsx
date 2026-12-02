@@ -42,12 +42,12 @@ function DesktopAuthPage() {
         <h1 className="sr-only">Sign in to Flow for Mac</h1>
         <FlowLogo className="h-10" />
         {status === "done" ? (
-          <p className="mt-6 text-[15px] leading-relaxed text-muted-foreground">
+          <p className="mt-6 text-body leading-relaxed text-muted-foreground">
             You're signed in on your Mac. You can close this tab.
           </p>
         ) : (
           <>
-            <p className="mt-6 text-[15px] leading-relaxed text-muted-foreground">
+            <p className="mt-6 text-body leading-relaxed text-muted-foreground">
               Finish signing in to the Flow app on this Mac.
             </p>
             <Button

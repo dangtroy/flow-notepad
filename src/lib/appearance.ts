@@ -155,6 +155,10 @@ export function applyAppearance(appearance: Appearance) {
 
   root.classList.toggle("dark", mode === "dark");
   root.style.colorScheme = mode;
+  // The status bar and browser chrome match the theme in use.
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    meta.content = mode === "dark" ? "#1b1e27" : "#faf9f7";
+  }
 
   const accent = ACCENTS[appearance.accent] ?? ACCENTS.blue;
   const value = mode === "dark" ? accent.dark : accent.light;

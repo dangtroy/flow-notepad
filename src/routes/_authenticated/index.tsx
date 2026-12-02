@@ -13,6 +13,7 @@ import { useActiveNotepadId } from "@/lib/use-notepad";
 import { useSendNote } from "@/lib/use-send-note";
 import { useTaskTagIds } from "@/lib/use-tags";
 import { cn } from "@/lib/utils";
+import { LoadingRows } from "@/components/flow/loading-rows";
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({ meta: [{ title: "Pad — Flow" }] }),
@@ -84,11 +85,12 @@ function HomePage() {
         className="hidden min-h-0 w-[42%] max-w-[560px] shrink-0 flex-col overflow-y-auto border-r border-border/70 lg:flex"
       >
         <div className="flex flex-col gap-6 px-6 pb-12 pt-10 xl:px-8">
-          <header className="flex flex-col gap-1">
-            <h1 className="text-[22px] font-semibold tracking-tight text-foreground">
+          {/* A quiet line, not a second page title: the Pad is the page. */}
+          <header className="flex items-baseline justify-between gap-3">
+            <p className="text-ui text-muted-foreground">
               {greeting(now)}
               {firstName ? `, ${firstName}` : ""}
-            </h1>
+            </p>
             <p className="font-mono text-micro text-ai-muted">{dateLine}</p>
           </header>
           {wide && <Composer variant="inline" onSend={onSend} />}
@@ -150,7 +152,7 @@ function RecentNotes({ notepadId }: { notepadId: string | null }) {
   return (
     <section aria-label="Recent" className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <h2 className="text-[13px] font-medium text-foreground">Recent</h2>
+        <h2 className="text-ui font-medium text-foreground">Recent</h2>
         <Link
           to="/stream"
           className="ml-auto font-mono text-micro text-ai-muted hover:text-foreground"
@@ -179,29 +181,30 @@ function RecentNotes({ notepadId }: { notepadId: string | null }) {
           ))}
         </div>
       )}
-      <div className="flex flex-col divide-y divide-border/50 rounded-xl border border-border bg-surface/40">
+      <div className="-mx-2 flex flex-col">
         {recent.isPending ? (
-          <div className="px-3.5 py-3">
-            <Empty>loading…</Empty>
-          </div>
+          <LoadingRows rows={5} className="px-2" />
         ) : messages.length === 0 ? (
-          <div className="px-3.5 py-3">
+          <div className="px-2 py-2">
             <Empty>nothing here yet</Empty>
           </div>
         ) : (
           messages.slice(0, 12).map((message) => (
-            <button
+            <Link
               key={message.id}
-              type="button"
-              onClick={() => void navigate({ to: "/stream" })}
-              className="flex min-h-11 items-baseline gap-3 px-3.5 py-2 text-left transition-colors hover:bg-surface sm:min-h-0"
+              to="/stream"
+              search={message.id.startsWith("temp-") ? {} : { focus: message.id }}
+              className={cn(
+                "flex min-h-11 items-baseline gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-elevated/60 sm:min-h-0",
+                message.id.startsWith("temp-") && "animate-flow-in",
+              )}
             >
               <span className="w-14 shrink-0 font-mono text-micro tabular-nums text-ai-muted">
                 {timeLabel(message.created_at)}
               </span>
               <span
                 className={cn(
-                  "min-w-0 flex-1 truncate text-[13.5px] text-foreground",
+                  "min-w-0 flex-1 truncate text-body-sm text-foreground",
                   message.is_completed && "text-muted-foreground line-through",
                 )}
               >
@@ -218,7 +221,7 @@ function RecentNotes({ notepadId }: { notepadId: string | null }) {
                   />
                 ))}
               </span>
-            </button>
+            </Link>
           ))
         )}
       </div>
