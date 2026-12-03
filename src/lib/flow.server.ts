@@ -40,6 +40,20 @@ export type FlowMessage = {
 
 export { normalizeTag } from "./tag-normalize";
 
+/** Sets one key (or one key inside an object key) of settings in place, so concurrent writers never undo each other. */
+export async function setSetting(
+  supabase: Pick<Client, "rpc">,
+  userId: string,
+  path: string[],
+  value: unknown,
+) {
+  const { error } = await supabase.rpc(
+    "set_user_setting" as never,
+    { p_user: userId, p_path: path, p_value: value } as never,
+  );
+  if (error) throw error;
+}
+
 export async function ensurePreferences(supabase: Client, userId: string) {
   const existing = await supabase
     .from("user_preferences")

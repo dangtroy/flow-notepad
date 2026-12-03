@@ -1,8 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { chatCompletion, parseJsonObject } from "./ai.server";
+import { htmlToText } from "./rich-text";
 import {
   type ListSection,
+  DOC_LIMITS,
   NOTE_LIMITS,
   type PadChanges,
   type PadItem,
@@ -142,17 +144,23 @@ async function loadTagNames(db: Loose, userId: string, notepadId: string) {
 async function loadOpenTasks(db: Loose, userId: string, notepadId: string) {
   const res = await db
     .from("task_messages")
-    .select("content, due_at, metadata")
+    .select("id, content, due_at, metadata")
     .eq("user_id", userId)
     .eq("conversation_id", notepadId)
     .eq("is_completed", false)
     .order("due_at", { ascending: true, nullsFirst: false })
     .limit(40);
   return (
-    (res.data as Array<{ content: string; due_at: string | null; metadata: unknown }> | null) ?? []
+    (res.data as Array<{
+      id: string;
+      content: string;
+      due_at: string | null;
+      metadata: unknown;
+    }> | null) ?? []
   ).map((t) => {
     const label = (t.metadata as Record<string, unknown> | null)?.["task_label"];
     return {
+      id: t.id,
       text: (typeof label === "string" && label.trim() ? label : t.content).slice(0, 160),
       due: t.due_at ? t.due_at.slice(0, 10) : null,
     };
@@ -406,7 +414,7 @@ export async function updatePadFromNote(
       today: new Date().toISOString().slice(0, 10),
       pad: padForPrompt(items, tags.byId, itemIds),
       now: now?.body ?? null,
-      open_tasks: tasks,
+      open_tasks: tasks.map(({ text, due }) => ({ text, due })),
       dismissed,
       tags: [...tags.byId.values()],
       note: {
@@ -428,6 +436,100 @@ export async function updatePadFromNote(
     kind: "note",
     sourceMessageId: messageId,
   });
+}
+
+/** The notepad's working doc (Doc mode) as plain text, or "" when there is none. */
+export async function loadDocText(db: Loose, userId: string, notepadId: string): Promise<string> {
+  const res = await db
+    .from("user_preferences")
+    .select("settings")
+    .eq("user_id", userId)
+    .maybeSingle();
+  const docs = (res.data?.settings as { docs?: Record<string, { html?: string }> } | null)?.docs;
+  const html = docs?.[notepadId]?.html ?? "";
+  return html ? htmlToText(html).trim() : "";
+}
+
+/**
+ * Doc mode: the user keeps one working doc per notepad and edits it freely.
+ * After a pause Flow re-reads the whole doc (it is short) and brings the pad
+ * in line with it; the changed lines tell it where to look first.
+ */
+export async function updatePadFromDoc(
+  db: Loose,
+  userId: string,
+  notepadId: string,
+  doc: { text: string; added: string[]; removed: string[]; todos: string[] },
+): Promise<{ update: PadUpdate | null; closed: Array<{ id: string; text: string }> }> {
+  const text = doc.text.trim();
+  const added = doc.added.map((l) => l.trim()).filter(Boolean);
+  const removed = doc.removed.map((l) => l.trim()).filter(Boolean);
+  if (!text && !removed.length) return { update: null, closed: [] };
+
+  const [items, tags, tasks, dismissed] = await Promise.all([
+    loadItems(db, userId, notepadId),
+    loadTagNames(db, userId, notepadId),
+    loadOpenTasks(db, userId, notepadId),
+    loadDismissed(db, userId, notepadId),
+  ]);
+  const itemIds = shorthand(
+    "p",
+    items.map((i) => i.id),
+  );
+  const taskIds = shorthand(
+    "t",
+    tasks.map((t) => t.id),
+  );
+  const now = items.find((i) => i.section === "now");
+
+  const raw = await askModel(
+    `You keep one person's living notepad organised. Their main notes are a working doc they edit constantly: quick, messy jots they rewrite and delete. You get the whole doc, plus the lines they just added and deleted. Make the pad reflect the doc: add open questions, ideas, reference (links, numbers, order IDs, contacts) and facts about them or their clients that the doc contains and the pad lacks; update pad lines the doc now says differently. A deleted doc line usually means that thing is done or no longer true: resolve pad items that only existed because of it. Their to-dos are the doc's checkbox lines (doc_todos) and are shown separately, so never add them as pad items, but always rewrite "now" when the doc's priorities or to-dos changed: one or two sentences on what matters most right now, naming clients. Expand shorthand into clear lines. Much of the doc is typed live during calls: fragments like "call w/ adam - sale section before fri 20% tees" or "hoodies?? ask". Read a run of lines under a "call w/ X" or "X:" line as that call: an open "??" or "ask" becomes a question naming who to ask ("Adam: do hoodies count in the sale?"), numbers, order IDs, sizes and contacts become reference, and every line is tagged with the client it is about (match names in "tags", including short forms like "gimme"). Never guess a client from nothing. Ignore gibberish and test text. Their other tasks come from quick notes ("open_tasks"): when the doc says one is finished (e.g. task "create the assets for X" and the doc says "assets created for X", or the line is checked off), close it.\n\n${SECTION_GUIDE}\n\n${RULES}\nAlso include "done_tasks": ids from open_tasks the doc shows are finished, e.g. ["t2"]. Use [] when none.`,
+    {
+      today: new Date().toISOString().slice(0, 10),
+      pad: padForPrompt(items, tags.byId, itemIds),
+      now: now?.body ?? null,
+      open_tasks: tasks.map((t) => ({ id: taskIds.toShort.get(t.id), text: t.text, due: t.due })),
+      dismissed,
+      tags: [...tags.byId.values()],
+      doc: text.slice(0, 12_000),
+      doc_todos: doc.todos.slice(0, 60),
+      just_added: added.join("\n").slice(0, 4000),
+      just_deleted: removed.join("\n").slice(0, 2000),
+    },
+    "light",
+    40_000,
+  );
+  const changes = validatePadChanges(
+    expandIds(raw, itemIds, shorthand("n", [])),
+    items,
+    tags.byName,
+    DOC_LIMITS,
+  );
+  const update = await applyChanges(db, userId, notepadId, items, changes, {
+    kind: "note",
+    sourceMessageId: null,
+  });
+  const doneIds = new Set(
+    (Array.isArray((raw as { done_tasks?: unknown })?.done_tasks)
+      ? ((raw as { done_tasks: unknown[] }).done_tasks as unknown[])
+      : []
+    )
+      .map((short) => taskIds.toReal.get(String(short)))
+      .filter((id): id is string => Boolean(id)),
+  );
+  const closed = tasks.filter((t) => doneIds.has(t.id)).slice(0, 5);
+  if (closed.length) {
+    const res = await db
+      .from("messages")
+      .update({ is_completed: true, completed_at: new Date().toISOString() })
+      .eq("user_id", userId)
+      .in(
+        "id",
+        closed.map((t) => t.id),
+      );
+    if (res.error) throw res.error;
+  }
+  return { update, closed: closed.map(({ id, text }) => ({ id, text })) };
 }
 
 /**
@@ -459,7 +561,8 @@ export async function rebuildPad(
       message_tags: Array<{ tag_id: string }> | null;
     }>
   ).filter((n) => n.content.trim());
-  if (!notes.length) return null;
+  const docText = await loadDocText(db, userId, notepadId);
+  if (!notes.length && !docText) return null;
 
   const [items, tags, tasks, dismissed] = await Promise.all([
     loadItems(db, userId, notepadId),
@@ -478,14 +581,15 @@ export async function rebuildPad(
   const now = items.find((i) => i.section === "now");
 
   const raw = await askModel(
-    `You keep one person's living notepad organised from the quick notes they write. Read their recent notes (newest first) and bring the pad up to date: add what is missing, merge duplicates (update one line, resolve the other), resolve lines that are answered or stale, and rewrite "now". Cite the notes each new line comes from in "sources". "clients" lists the tags they write about most: make sure "about" has one line for each client that has 2 or more notes and no line yet, saying what the person does for that client according to the notes.\n\n${SECTION_GUIDE}\n\n${RULES}`,
+    `You keep one person's living notepad organised from the quick notes they write. Read their recent notes (newest first) and bring the pad up to date: add what is missing, merge duplicates (update one line, resolve the other), resolve lines that are answered or stale, and rewrite "now". Cite the notes each new line comes from in "sources". If they keep a working doc ("doc"), it is their main, most current notes: treat it as the source of truth, and let its unchecked checkbox lines shape "now" (never copy them into the pad). "clients" lists the tags they write about most: make sure "about" has one line for each client that has 2 or more notes and no line yet, saying what the person does for that client according to the notes.\n\n${SECTION_GUIDE}\n\n${RULES}`,
     {
       today: new Date().toISOString().slice(0, 10),
       pad: padForPrompt(items, tags.byId, itemIds),
       now: now?.body ?? null,
-      open_tasks: tasks,
+      open_tasks: tasks.map(({ text, due }) => ({ text, due })),
       dismissed,
       tags: [...tags.byId.values()],
+      doc: docText ? docText.slice(0, 12_000) : null,
       clients: clientCounts(notes, tags.byId),
       notes: notes.map((n) => ({
         id: noteIds.toShort.get(n.id),

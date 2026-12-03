@@ -86,8 +86,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       // The browser and status bar match the app's own background.
-      { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#1b1e27" },
-      { name: "theme-color", media: "(prefers-color-scheme: light)", content: "#1b1e27" },
+      { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#262624" },
+      { name: "theme-color", media: "(prefers-color-scheme: light)", content: "#262624" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Flow" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
@@ -138,7 +138,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400..600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=Newsreader:opsz,wght@6..72,400..500&display=swap",
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "manifest", href: "/manifest.webmanifest" },

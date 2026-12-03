@@ -34,6 +34,8 @@ export type PadChanges = {
 
 export type PadLimits = { adds: number; updates: number; resolves: number };
 export const NOTE_LIMITS: PadLimits = { adds: 4, updates: 4, resolves: 4 };
+/** A doc re-read can catch up on several jots at once. */
+export const DOC_LIMITS: PadLimits = { adds: 10, updates: 8, resolves: 8 };
 export const REBUILD_LIMITS: PadLimits = { adds: 30, updates: 15, resolves: 15 };
 
 const MAX_BODY: Record<ListSection, number> = {
@@ -197,4 +199,25 @@ export function hasChanges(changes: PadChanges): boolean {
   return Boolean(
     changes.adds.length || changes.updates.length || changes.resolves.length || changes.now,
   );
+}
+
+/**
+ * Groups rows under their client, biggest group first, rows without a client
+ * last. Order inside a group is kept.
+ */
+export function groupByClient<T>(
+  rows: T[],
+  clientOf: (row: T) => string | null,
+): Array<{ client: string | null; rows: T[] }> {
+  const groups = new Map<string | null, T[]>();
+  for (const row of rows) {
+    const key = clientOf(row);
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  return [...groups]
+    .map(([client, list]) => ({ client, rows: list }))
+    .sort(
+      (a, b) =>
+        Number(a.client === null) - Number(b.client === null) || b.rows.length - a.rows.length,
+    );
 }

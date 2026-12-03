@@ -56,7 +56,10 @@ async function callModel(
     body: JSON.stringify({ model, messages }),
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!response.ok) throw new Error(`AI gateway error ${response.status}`);
+  if (!response.ok) {
+    const detail = (await response.text().catch(() => "")).slice(0, 200);
+    throw new Error(`AI gateway error ${response.status} ${model}: ${detail}`);
+  }
   const payload = (await response.json()) as {
     choices?: Array<{ message?: { content?: string } }>;
   };
@@ -76,17 +79,35 @@ export async function chatCompletion(
   if (!provider) throw new Error("AI is not configured");
   const timeoutMs = options.timeoutMs ?? 20_000;
 
-  if (options.tier === "smart" && process.env["AI_API_KEY"]) {
-    const smartModel = process.env["AI_MODEL_SMART"] || DEFAULT_SMART_MODEL;
-    if (smartModel !== provider.model) {
-      try {
-        return await callModel(provider, smartModel, messages, timeoutMs);
-      } catch (error) {
-        console.warn(`[ai] ${smartModel} failed, using ${provider.model}:`, error);
-      }
+  // With our own key, the other Gemini model is the fallback when one is busy or slow.
+  const smart = process.env["AI_MODEL_SMART"] || DEFAULT_SMART_MODEL;
+  const order = options.tier === "smart" ? [smart, provider.model] : [provider.model, smart];
+  const models = process.env["AI_API_KEY"] ? [...new Set(order)] : [provider.model];
+  let lastError: unknown;
+  for (const model of models) {
+    try {
+      return await withRetry(() => callModel(provider, model, messages, timeoutMs));
+    } catch (error) {
+      lastError = error;
+      console.warn(`[ai] ${model} failed:`, error);
     }
   }
-  return callModel(provider, provider.model, messages, timeoutMs);
+  throw lastError;
+}
+
+/** Gemini sheds load with 429/5xx; those usually clear within seconds. */
+export async function withRetry<T>(run: () => Promise<T>, waits = [1500, 4000]): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await run();
+    } catch (error) {
+      const status = Number(/error (\d{3})/.exec(String(error))?.[1]);
+      const transient = status === 429 || status >= 500;
+      if (!transient || attempt >= waits.length) throw error;
+      console.warn(`[ai] ${status}, retrying`);
+      await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
+    }
+  }
 }
 
 /** Pulls the first JSON object out of a model reply, tolerating code fences. */

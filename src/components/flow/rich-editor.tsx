@@ -304,6 +304,8 @@ export type UseFlowEditorOptions = {
   onSubmit?: (html: string) => void;
   onCancel?: () => void;
   onEmptyChange?: (isEmpty: boolean) => void;
+  /** Every edit, for autosaving surfaces like the doc. */
+  onChange?: (editor: Editor) => void;
   /** Return true to swallow the key — used by the composer's # autocomplete. */
   onKeyDown?: (event: KeyboardEvent) => boolean;
 };
@@ -322,11 +324,12 @@ export function useFlowEditor({
   onSubmit,
   onCancel,
   onEmptyChange,
+  onChange,
   onKeyDown,
 }: UseFlowEditorOptions) {
   const editorRef = useRef<Editor | null>(null);
-  const handlers = useRef({ onSubmit, onCancel, onEmptyChange, onKeyDown });
-  handlers.current = { onSubmit, onCancel, onEmptyChange, onKeyDown };
+  const handlers = useRef({ onSubmit, onCancel, onEmptyChange, onChange, onKeyDown });
+  handlers.current = { onSubmit, onCancel, onEmptyChange, onChange, onKeyDown };
 
   function submitFromEditor() {
     const instance = editorRef.current;
@@ -404,7 +407,10 @@ export function useFlowEditor({
         return true;
       },
     },
-    onUpdate: ({ editor: instance }) => handlers.current.onEmptyChange?.(instance.isEmpty),
+    onUpdate: ({ editor: instance }) => {
+      handlers.current.onEmptyChange?.(instance.isEmpty);
+      handlers.current.onChange?.(instance);
+    },
   });
 
   editorRef.current = editor ?? null;

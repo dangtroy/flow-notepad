@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { ASK_EVENT, AskFlowDialog, type AskDetail } from "@/components/flow/ask-flow";
+import { ASK_EVENT, openAskFlow } from "@/components/flow/ask-flow";
 import { CommandMenu, useCommandMenu } from "@/components/flow/command-menu";
 import { SidebarBody } from "@/components/flow/sidebar";
 import { SettingsDialog } from "@/components/flow/settings/settings-dialog";
@@ -44,10 +44,6 @@ export const Route = createFileRoute("/_authenticated")({
 function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const commandMenu = useCommandMenu();
-  const [ask, setAsk] = useState<{ open: boolean; detail: AskDetail }>({
-    open: false,
-    detail: {},
-  });
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   // The sidebar (views + tags) belongs to the Stream; Today and Clients are full width.
   const onStream = pathname.startsWith("/stream");
@@ -57,15 +53,7 @@ function AppShell() {
       <SettingsDialogProvider>
         <CommandMenu open={commandMenu.open} onOpenChange={commandMenu.setOpen} />
         <SettingsDialog />
-        <AppShortcuts
-          onToggleSearch={() => commandMenu.setOpen((value) => !value)}
-          onAsk={(detail) => setAsk({ open: true, detail })}
-        />
-        <AskFlowDialog
-          open={ask.open}
-          onOpenChange={(open) => setAsk((current) => ({ ...current, open }))}
-          initial={ask.detail}
-        />
+        <AppShortcuts onToggleSearch={() => commandMenu.setOpen((value) => !value)} />
         <div className="flex h-dvh flex-col overflow-hidden bg-background">
           <TopNav
             onOpenSearch={() => commandMenu.setOpen(true)}
@@ -103,13 +91,7 @@ function AppShell() {
  * Every keyboard shortcut in one place. Keys come from Settings → Shortcuts;
  * this only says what each action does.
  */
-function AppShortcuts({
-  onToggleSearch,
-  onAsk,
-}: {
-  onToggleSearch: () => void;
-  onAsk: (detail: AskDetail) => void;
-}) {
+function AppShortcuts({ onToggleSearch }: { onToggleSearch: () => void }) {
   const navigate = useNavigate();
   const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -125,14 +107,14 @@ function AppShortcuts({
     });
   }, [router]);
 
-  // Ask Flow can also be opened by buttons (the pad's ask bar) with a client in scope.
+  // Ask lives in the Pad on the home page: asking from another page goes there.
   useEffect(() => {
-    function onOpen(event: Event) {
-      onAsk((event as CustomEvent<AskDetail>).detail ?? {});
+    function onOpen() {
+      if (window.location.pathname !== "/") void navigate({ to: "/" });
     }
     window.addEventListener(ASK_EVENT, onOpen);
     return () => window.removeEventListener(ASK_EVENT, onOpen);
-  }, [onAsk]);
+  }, [navigate]);
 
   useGlobalShortcuts({
     "new-note": () => {
@@ -145,7 +127,7 @@ function AppShortcuts({
       if (pathname === "/" || pathname.startsWith("/stream")) record();
       else void navigate({ to: "/" }).then(() => setTimeout(record, 300));
     },
-    ask: () => onAsk({}),
+    ask: () => openAskFlow({}),
     search: onToggleSearch,
     "go-pad": () => void navigate({ to: "/" }),
     "go-clients": () => void navigate({ to: "/clients" }),

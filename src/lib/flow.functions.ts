@@ -18,6 +18,7 @@ import {
   MESSAGE_SELECT,
   mapMessage,
   runRetention,
+  setSetting,
 } from "./flow.server";
 import { loadSuggestions, organizeMessage } from "./organize.server";
 import { loadTasks } from "./tasks.server";
@@ -293,18 +294,7 @@ export const setCleanupPreference = createServerFn({ method: "POST" })
   .inputValidator((input: { always: boolean }) => ({ always: Boolean(input?.always) }))
   .handler(async ({ data, context }) => {
     await ensurePreferences(context.supabase, context.userId);
-    const existing = await context.supabase
-      .from("user_preferences")
-      .select("settings")
-      .eq("user_id", context.userId)
-      .maybeSingle();
-    const settings = { ...((existing.data?.settings as Record<string, unknown>) ?? {}) };
-    settings["alwaysCleanup"] = data.always;
-    const { error } = await context.supabase
-      .from("user_preferences")
-      .update({ settings: settings as never })
-      .eq("user_id", context.userId);
-    if (error) throw error;
+    await setSetting(context.supabase, context.userId, ["alwaysCleanup"], data.always);
     return { always: data.always };
   });
 

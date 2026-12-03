@@ -58,11 +58,11 @@ export const APPEARANCE_EVENT = "flow-appearance";
 /**
  * One quiet colour at a time, tuned per theme. The accent only ever means
  * interactive / active / focus — never decoration. `blue` is the system
- * default indigo; its key is kept for stored preferences written before the
+ * default mist blue; its key is kept for stored preferences written before the
  * palette was retuned.
  */
 export const ACCENTS: Record<AccentKey, { label: string; light: string; dark: string }> = {
-  blue: { label: "Periwinkle", light: "#4a61c9", dark: "#aeb7ff" },
+  blue: { label: "Mist", light: "#4f6f95", dark: "#8fafd0" },
   teal: { label: "Teal", light: "oklch(0.54 0.065 190)", dark: "oklch(0.74 0.06 190)" },
   violet: { label: "Violet", light: "oklch(0.54 0.08 295)", dark: "oklch(0.74 0.065 295)" },
   amber: { label: "Amber", light: "oklch(0.6 0.08 70)", dark: "oklch(0.78 0.07 80)" },
@@ -157,7 +157,7 @@ export function applyAppearance(appearance: Appearance) {
   root.style.colorScheme = mode;
   // The status bar and browser chrome match the theme in use.
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-    meta.content = mode === "dark" ? "#1b1e27" : "#faf9f7";
+    meta.content = mode === "dark" ? "#262624" : "#faf9f7";
   }
 
   const accent = ACCENTS[appearance.accent] ?? ACCENTS.blue;

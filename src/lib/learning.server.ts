@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { embedText } from "./ai.server";
+import { setSetting } from "./flow.server";
 import {
   aliasCandidates,
   cadenceDays,
@@ -274,20 +275,8 @@ export async function foldFeedback(admin: Loose, userId: string): Promise<{ proc
           .insert({ user_id: userId, tag_id: tagId, linger_days: days });
     }
     if (pauseKinds.length) {
-      const { data: prefs } = await admin
-        .from("user_preferences")
-        .select("settings")
-        .eq("user_id", userId)
-        .maybeSingle();
-      const settings = ((prefs as { settings?: Record<string, unknown> } | null)?.settings ??
-        {}) as Record<string, unknown>;
-      const paused = { ...((settings["nudgePause"] as Record<string, string>) ?? {}) };
       const until = new Date(Date.now() + 30 * 86_400_000).toISOString();
-      for (const kind of pauseKinds) paused[kind] = until;
-      await admin
-        .from("user_preferences")
-        .update({ settings: { ...settings, nudgePause: paused } })
-        .eq("user_id", userId);
+      for (const kind of pauseKinds) await setSetting(admin, userId, ["nudgePause", kind], until);
     }
   }
 

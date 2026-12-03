@@ -111,9 +111,7 @@ function ClientSection({ section }: { section: OutlineSection }) {
     <section id={anchorId(section.tag.id)} className="scroll-mt-6">
       <div className="mb-2 flex items-baseline gap-2.5 border-b border-border/70 pb-1.5">
         <Dot color={section.tag.color} />
-        <h2 className="text-[17px] font-semibold tracking-tight text-foreground">
-          {section.tag.name}
-        </h2>
+        <h2 className="font-display text-title text-foreground">{section.tag.name}</h2>
         <span className="ml-auto font-mono text-micro tabular-nums text-ai-muted">
           {section.open.length} open · {section.done.length} done
         </span>

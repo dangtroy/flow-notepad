@@ -1,10 +1,9 @@
 import { useServerFn } from "@tanstack/react-start";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Sparkles, X } from "lucide-react";
+import { ArrowUp, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { MaskedText } from "@/components/flow/masked-text";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { askFlowFn } from "@/lib/ask.functions";
 import type { AskSource } from "@/lib/ask.server";
 import { tagAccent } from "@/lib/tag-colors";
@@ -15,9 +14,22 @@ import { cn } from "@/lib/utils";
 export const ASK_EVENT = "flow:ask";
 export type AskDetail = { tagId?: string | null; question?: string };
 
-/** Opens Ask Flow from anywhere, optionally scoped to a client or with a question ready. */
+/** An ask made from another page waits here until the Notepad's ask bar picks it up. */
+let pendingAsk: AskDetail | null = null;
+
+/**
+ * Opens Ask Flow from anywhere, optionally scoped to a client or with a question
+ * ready. Ask lives at the bottom of the Notepad; the app shell goes there first.
+ */
 export function openAskFlow(detail: AskDetail = {}) {
+  pendingAsk = detail;
   window.dispatchEvent(new CustomEvent<AskDetail>(ASK_EVENT, { detail }));
+}
+
+function takePendingAsk() {
+  const detail = pendingAsk;
+  pendingAsk = null;
+  return detail;
 }
 
 type Turn =
@@ -45,15 +57,12 @@ const RECIPES: Array<{ label: string; prompt: (client: string | null) => string;
     { label: "What did I promise…", prompt: () => "What did I promise ", fill: true },
   ];
 
-export function AskFlowDialog({
-  open,
-  onOpenChange,
-  initial,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  initial: AskDetail;
-}) {
+/**
+ * Ask Flow, docked in the Pad. Answers open right under the question box and the
+ * page stays where it is: no popup, no dimmed screen. The Pad's client filter
+ * sets what it searches.
+ */
+export function AskDock({ scopeTagId = null }: { scopeTagId?: string | null }) {
   const notepadId = useActiveNotepadId();
   const ask = useServerFn(askFlowFn);
   const tags = useTags();
@@ -62,6 +71,7 @@ export function AskFlowDialog({
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
+  const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -74,20 +84,30 @@ export function AskFlowDialog({
   );
   const client = clients.find((tag) => tag.id === tagId) ?? null;
 
-  // Each opening takes the scope and question it was opened with.
+  // Filtering the Pad by a client scopes Ask to that client too.
+  useEffect(() => setTagId(scopeTagId), [scopeTagId]);
+
+  // ⌘J, the Pad's ask button, or a question from another page.
   useEffect(() => {
-    if (!open) return;
-    if (initial.tagId !== undefined) setTagId(initial.tagId ?? null);
-    if (initial.question) setDraft(initial.question);
-    setTimeout(() => inputRef.current?.focus(), 30);
-  }, [open, initial]);
+    const take = () => {
+      const detail = takePendingAsk();
+      if (!detail) return;
+      if (detail.tagId !== undefined) setTagId(detail.tagId ?? null);
+      if (detail.question) setDraft(detail.question);
+      setOpen(true);
+      setTimeout(() => inputRef.current?.focus(), 30);
+    };
+    take();
+    window.addEventListener(ASK_EVENT, take);
+    return () => window.removeEventListener(ASK_EVENT, take);
+  }, []);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({
       top: scrollRef.current.scrollHeight,
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
-  }, [turns, pending]);
+  }, [turns, pending, open]);
 
   async function send(question: string) {
     const text = question.trim();
@@ -95,6 +115,7 @@ export function AskFlowDialog({
     const history = turns.map((turn) => ({ role: turn.role, content: turn.content }));
     setTurns((current) => [...current, { role: "user", content: text }]);
     setDraft("");
+    setOpen(true);
     setPending(true);
     try {
       const result = await ask({
@@ -114,46 +135,62 @@ export function AskFlowDialog({
     }
   }
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[min(720px,88dvh)] max-w-[680px] flex-col gap-0 overflow-hidden p-0 sm:rounded-xl">
-        <div className="flex items-center gap-2 border-b border-border/70 px-4 py-3 pr-12">
-          <Sparkles className="h-4 w-4 text-ai" />
-          <DialogTitle className="text-body-sm font-medium">Ask Flow</DialogTitle>
-          <label className="ml-auto flex items-center gap-1.5 text-ui text-muted-foreground">
-            <span className="sr-only">Notes to search</span>
-            {client && (
-              <span
-                aria-hidden
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: tagAccent(client.color) }}
-              />
-            )}
-            <select
-              value={tagId ?? ""}
-              onChange={(event) => setTagId(event.target.value || null)}
-              className="h-9 max-w-[180px] cursor-pointer truncate rounded-md border border-border bg-surface px-2 text-ui text-foreground outline-none sm:h-7"
-            >
-              <option value="">All notes</option>
-              {clients.map((tag) => (
-                <option key={tag.id} value={tag.id}>
-                  {tag.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+  function close() {
+    setOpen(false);
+    setTurns([]);
+    inputRef.current?.blur();
+  }
 
-        <div
-          ref={scrollRef}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4"
-        >
-          {turns.length === 0 && !pending ? (
-            <div className="flex flex-col gap-4 pt-2">
-              <p className="text-body-sm text-muted-foreground">
-                Ask anything about your notes{client ? ` for ${client.name}` : ""}. Answers link to
-                the notes they come from.
-              </p>
+  return (
+    <div
+      className="flex flex-col-reverse overflow-hidden rounded-xl border border-border bg-surface"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.stopPropagation();
+          close();
+        }
+      }}
+    >
+      {open && (
+        <div className="flex max-h-[min(60dvh,560px)] flex-col border-t border-border/70">
+          <div className="flex items-center gap-2 px-4 pb-1 pt-3">
+            <span className="text-meta text-muted-foreground">Ask Flow</span>
+            <label className="flex items-center gap-1.5 text-meta text-muted-foreground">
+              <span className="sr-only">Notes to search</span>
+              {client && (
+                <span
+                  aria-hidden
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: tagAccent(client.color) }}
+                />
+              )}
+              <select
+                value={tagId ?? ""}
+                onChange={(event) => setTagId(event.target.value || null)}
+                className="h-8 max-w-[180px] cursor-pointer truncate rounded-md border border-border bg-surface px-2 text-meta text-foreground outline-none sm:h-7"
+              >
+                <option value="">All notes</option>
+                {clients.map((tag) => (
+                  <option key={tag.id} value={tag.id}>
+                    {tag.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close Ask"
+              className="ml-auto inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-elevated hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div
+            ref={scrollRef}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3"
+          >
+            {turns.length === 0 && !pending ? (
               <div className="flex flex-wrap gap-1.5">
                 {RECIPES.map((recipe) => (
                   <button
@@ -172,80 +209,75 @@ export function AskFlowDialog({
                   </button>
                 ))}
               </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-5" role="log" aria-live="polite">
-              {turns.map((turn, index) =>
-                turn.role === "user" ? (
-                  <p
-                    key={index}
-                    className="self-end rounded-lg bg-elevated px-3 py-2 text-body-sm text-foreground"
-                  >
-                    {turn.content}
+            ) : (
+              <div className="flex flex-col gap-5" role="log" aria-live="polite">
+                {turns.map((turn, index) =>
+                  turn.role === "user" ? (
+                    <p
+                      key={index}
+                      className="self-end rounded-lg bg-elevated px-3 py-2 text-body-sm text-foreground"
+                    >
+                      {turn.content}
+                    </p>
+                  ) : (
+                    <Answer key={index} text={turn.content} sources={turn.sources} />
+                  ),
+                )}
+                {pending && (
+                  <p className="inline-flex items-center gap-2 text-meta text-muted-foreground">
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary motion-safe:animate-pulse" />
+                    Reading your notes…
                   </p>
-                ) : (
-                  <Answer key={index} text={turn.content} sources={turn.sources} />
-                ),
-              )}
-              {pending && (
-                <p className="inline-flex items-center gap-2 font-mono text-micro text-ai">
-                  <span className="h-1.5 w-1.5 rounded-full bg-ai motion-safe:animate-pulse" />
-                  Reading your notes…
-                </p>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
+          </div>
         </div>
+      )}
 
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void send(draft);
-          }}
-          className="flex items-end gap-2 border-t border-border/70 p-3"
-        >
-          <textarea
-            ref={inputRef}
-            value={draft}
-            rows={1}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                void send(draft);
-              }
-            }}
-            placeholder={
-              turns.length ? "Ask a follow-up…" : "What’s open with GIMME? What did Adam need?"
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void send(draft);
+        }}
+        className="flex items-end gap-2 p-2 pl-4"
+      >
+        <textarea
+          ref={inputRef}
+          value={draft}
+          rows={1}
+          onFocus={() => setOpen(true)}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              void send(draft);
             }
-            aria-label="Ask Flow"
-            name="question"
-            autoComplete="off"
-            enterKeyHint="send"
-            className="max-h-36 min-h-10 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2 text-body-sm text-foreground outline-none [field-sizing:content] focus:border-primary/60"
-          />
-          {turns.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setTurns([])}
-              aria-label="Start over"
-              title="Start over"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-elevated hover:text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-          <button
-            type="submit"
-            disabled={!draft.trim() || pending}
-            aria-label="Ask"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40"
-          >
-            <ArrowUp className="h-4 w-4" />
-          </button>
-        </form>
-      </DialogContent>
-    </Dialog>
+          }}
+          placeholder={
+            turns.length
+              ? "Ask a follow-up…"
+              : client
+                ? `Ask about ${client.name}…`
+                : "Ask about anything in your notes"
+          }
+          aria-label="Ask Flow"
+          name="question"
+          autoComplete="off"
+          enterKeyHint="send"
+          className="max-h-36 min-h-9 flex-1 resize-none bg-transparent py-2 text-body-sm text-foreground outline-none placeholder:text-ai-muted [field-sizing:content]"
+        />
+        <span className="hidden self-center text-meta text-ai-muted sm:inline">⌘J</span>
+        <button
+          type="submit"
+          disabled={!draft.trim() || pending}
+          aria-label="Ask"
+          className="pressable inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40"
+        >
+          <ArrowUp className="h-4 w-4" />
+        </button>
+      </form>
+    </div>
   );
 }
 

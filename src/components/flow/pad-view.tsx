@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronRight,
   Pencil,
-  Search,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -18,7 +17,9 @@ import { toast } from "sonner";
 
 import { LinkCard } from "@/components/flow/link-card";
 import { MaskedText } from "@/components/flow/masked-text";
-import { openAskFlow } from "@/components/flow/ask-flow";
+import { AskDock } from "@/components/flow/ask-flow";
+import { DOC_TODO_EVENT, docKey } from "@/components/flow/doc-view";
+import { getDoc } from "@/lib/doc.functions";
 import { NudgeList } from "@/components/flow/nudge-list";
 import { Keys } from "@/components/flow/settings/shortcuts-section";
 import { isMac, useShortcutBindings } from "@/lib/use-shortcuts";
@@ -36,7 +37,7 @@ import { formatDue } from "@/lib/outline";
 import { usePadWorking } from "@/lib/pad-activity";
 import { type PadPanel, PAD_PANELS, usePadPrefs } from "@/lib/pad-prefs";
 import { listNudges } from "@/lib/nudges.functions";
-import type { ListSection, PadItem } from "@/lib/pad-rules";
+import { groupByClient, type ListSection, type PadItem } from "@/lib/pad-rules";
 import {
   addPadItemFn,
   editPadItemFn,
@@ -61,7 +62,7 @@ const LIST_TITLES: Record<ListSection, { title: string; empty: string; doneLabel
     doneLabel: "Answered",
   },
   ideas: { title: "Ideas & someday", empty: "no ideas yet", doneLabel: "Done" },
-  reference: { title: "Reference", empty: "nothing saved for later", doneLabel: "No longer true" },
+  reference: { title: "Remember", empty: "nothing saved for later", doneLabel: "No longer true" },
   about: {
     title: "About you",
     empty: "Flow hasn't learned anything about you yet",
@@ -69,7 +70,6 @@ const LIST_TITLES: Record<ListSection, { title: string; empty: string; doneLabel
   },
 };
 const ORDER: ListSection[] = ["questions", "ideas", "reference", "about"];
-const WEEK = 7 * 86_400_000;
 
 function ago(iso: string) {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
@@ -164,12 +164,10 @@ export function PadView() {
   const visible = items.filter((item) => matches(item.tagIds));
   const now = items.find((item) => item.section === "now" && item.status === "open");
   const tasksShown = openTasks.filter((task) => matches(task.tags.map((t) => t.id)));
-  const weekCutoff = Date.now() + WEEK;
-  const thisWeek = tasksShown
-    .filter((task) => task.due_at && new Date(task.due_at).getTime() <= weekCutoff)
-    .sort((a, b) => (a.due_at ?? "").localeCompare(b.due_at ?? ""));
-  const loops = tasksShown.filter(
-    (task) => !task.due_at || new Date(task.due_at).getTime() > weekCutoff,
+  // Dated tasks first, soonest on top; undated after, as they came.
+  const todo = [...tasksShown].sort(
+    (a, b) =>
+      (a.due_at ? 0 : 1) - (b.due_at ? 0 : 1) || (a.due_at ?? "").localeCompare(b.due_at ?? ""),
   );
   const latest = pad.data?.updates.find((u) => !u.undone);
   const isEmpty = !pad.isPending && items.filter((i) => i.status === "open").length === 0;
@@ -190,7 +188,7 @@ export function PadView() {
       <header className="flex flex-col gap-3">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <h1 className="text-display tracking-tight text-foreground">Pad</h1>
+            <h1 className="font-display text-display text-foreground">Pad</h1>
             <p className="font-mono text-micro text-ai-muted" aria-live="polite">
               {working > 0 ? (
                 <span className="inline-flex items-center gap-1.5 text-ai">
@@ -243,10 +241,7 @@ export function PadView() {
         )}
       </header>
 
-      <AskBar
-        clientName={filter ? (tagsById.get(filter)?.name ?? null) : null}
-        onAsk={() => openAskFlow({ tagId: filter })}
-      />
+      <AskDock scopeTagId={filter} />
 
       {pad.isPending ? (
         <PadSkeleton />
@@ -283,19 +278,19 @@ export function PadView() {
             />
           )}
 
-          {show("noticed") && <NoticedSection notepadId={notepadId} />}
-
-          {show("week") && (
-            <Section panel="week" title="This week" count={thisWeek.length}>
-              {thisWeek.map((task) => (
-                <TaskLine key={task.id} task={task} taskTagIds={taskTagIds} showDue />
-              ))}
-            </Section>
+          {show("todo") && (
+            <TodoSection
+              notepadId={notepadId}
+              tasks={todo}
+              taskTagIds={taskTagIds}
+              clients={filterTags.map((entry) => entry.tag)}
+              filtered={Boolean(filter)}
+            />
           )}
 
-          {show("reminders") && <RemindersSection notepadId={notepadId} />}
+          {show("noticed") && <NoticedSection notepadId={notepadId} />}
 
-          {show("loops") && <LoopsSection tasks={loops} taskTagIds={taskTagIds} />}
+          {show("reminders") && <RemindersSection notepadId={notepadId} />}
 
           {show("pinned") && <PinnedSection notepadId={notepadId} />}
 
@@ -653,7 +648,7 @@ function NowSection({
           className="w-full resize-none rounded-md border border-border bg-background p-2 text-body text-foreground outline-none focus:border-primary/60"
         />
       ) : item ? (
-        <p className="text-[17px] leading-snug text-foreground text-pretty">
+        <p className="font-display text-title text-foreground text-pretty">
           <MaskedText text={item.body} />
         </p>
       ) : (
@@ -698,10 +693,13 @@ function useCompleteTask() {
 function TaskLine({
   task,
   taskTagIds,
+  hideTagId,
   showDue,
 }: {
   task: FlowTask;
   taskTagIds: Set<string>;
+  /** The client heading this line sits under; its tag would repeat it. */
+  hideTagId?: string | null;
   showDue?: boolean;
 }) {
   const completeTask = useCompleteTask();
@@ -723,7 +721,7 @@ function TaskLine({
       <span className="min-w-0 flex-1 text-body-sm leading-snug text-foreground">
         <MaskedText text={task.label ?? task.content} />
       </span>
-      <TagDots tags={task.tags.filter((tag) => !taskTagIds.has(tag.id))} />
+      <TagDots tags={task.tags.filter((tag) => !taskTagIds.has(tag.id) && tag.id !== hideTagId)} />
       {showDue && task.due_at && (
         <span
           className={`shrink-0 pt-0.5 font-mono text-micro tabular-nums ${overdue ? "text-destructive" : "text-ai-muted"}`}
@@ -735,28 +733,129 @@ function TaskLine({
   );
 }
 
-function LoopsSection({ tasks, taskTagIds }: { tasks: FlowTask[]; taskTagIds: Set<string> }) {
+/** Unchecked checkbox lines in the doc, read from its saved HTML. */
+function docTodos(html: string): string[] {
+  if (!html || typeof DOMParser === "undefined") return [];
+  const dom = new DOMParser().parseFromString(html, "text/html");
+  return [...dom.querySelectorAll('li[data-type="taskItem"]')]
+    .filter((li) => li.getAttribute("data-checked") !== "true")
+    .map((li) => (li.querySelector(":scope > div > p")?.textContent ?? "").trim())
+    .filter(Boolean);
+}
+
+/**
+ * One to-do list: the doc's checkboxes (doc mode) and tasks from notes.
+ * Ticking either kind here closes it at its source.
+ */
+type TodoRow = { kind: "doc"; text: string } | { kind: "task"; task: FlowTask };
+
+function TodoSection({
+  notepadId,
+  tasks,
+  taskTagIds,
+  clients,
+  filtered,
+}: {
+  notepadId: string | null;
+  tasks: FlowTask[];
+  taskTagIds: Set<string>;
+  clients: FlowTag[];
+  filtered: boolean;
+}) {
+  const fetchDoc = useServerFn(getDoc);
+  const doc = useQuery({
+    queryKey: docKey(notepadId),
+    queryFn: () => fetchDoc({ data: { notepadId } }),
+    enabled: Boolean(notepadId),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
   const [all, setAll] = useState(false);
-  const shown = all ? tasks : tasks.slice(0, 5);
+  const docItems = useMemo(() => docTodos(doc.data?.html ?? ""), [doc.data?.html]);
+  // Doc lines carry no client tags, so a client filter shows only tagged tasks.
+  const fromDoc = doc.data?.mode === "doc" && !filtered ? docItems : [];
+  const rows: TodoRow[] = [
+    ...fromDoc.map((text) => ({ kind: "doc" as const, text })),
+    ...tasks.map((task) => ({ kind: "task" as const, task })),
+  ];
+  const byClient = groupByClient(rows, (row) => {
+    if (row.kind === "task") return row.task.tags.find((t) => !taskTagIds.has(t.id))?.id ?? null;
+    // A doc line belongs to the first client it names.
+    const text = row.text.toLowerCase();
+    return clients.find((c) => text.includes(c.name.toLowerCase()))?.id ?? null;
+  });
+  // A heading for one line is noise: singles go under "Other" with their tag.
+  const single = byClient.filter((g) => g.client === null || g.rows.length < 2);
+  const groups = [
+    ...byClient.filter((g) => !single.includes(g)),
+    ...(single.length ? [{ client: null, rows: single.flatMap((g) => g.rows) }] : []),
+  ];
+  const names = new Map(clients.map((c) => [c.id, c.name]));
+  for (const t of tasks) for (const tag of t.tags) names.set(tag.id, tag.name);
+  let budget = all ? Infinity : 8;
+  const shownGroups = groups
+    .map((g) => {
+      const take = g.rows.slice(0, Math.max(0, budget));
+      budget -= take.length;
+      return { ...g, rows: take };
+    })
+    .filter((g) => g.rows.length);
+  const hidden = rows.length - shownGroups.reduce((n, g) => n + g.rows.length, 0);
+  const headed = groups.length > 1;
   return (
-    <Section panel="loops" title="Open loops" count={tasks.length}>
-      {tasks.length === 0 ? null : (
-        <>
-          {shown.map((task) => (
-            <TaskLine key={task.id} task={task} taskTagIds={taskTagIds} showDue />
-          ))}
-          {tasks.length > shown.length && (
-            <button
-              type="button"
-              onClick={() => setAll(true)}
-              className="self-start py-1.5 font-mono text-micro text-ai-muted hover:text-foreground"
-            >
-              show {tasks.length - shown.length} more
-            </button>
+    <Section panel="todo" title="To do" count={rows.length}>
+      {shownGroups.map((group) => (
+        <div key={group.client ?? "other"} className="flex flex-col">
+          {headed && (
+            <h3 className="pt-2 pb-0.5 font-mono text-micro text-ai-muted">
+              {group.client ? (names.get(group.client) ?? "Other") : "Other"}
+            </h3>
           )}
-        </>
+          {group.rows.map((row, i) =>
+            row.kind === "task" ? (
+              <TaskLine
+                key={row.task.id}
+                task={row.task}
+                taskTagIds={taskTagIds}
+                hideTagId={headed ? group.client : null}
+                showDue
+              />
+            ) : (
+              <DocTodoLine key={`${i}-${row.text}`} text={row.text} />
+            ),
+          )}
+        </div>
+      ))}
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="self-start py-1.5 font-mono text-micro text-ai-muted hover:text-foreground"
+        >
+          show {hidden} more
+        </button>
       )}
     </Section>
+  );
+}
+
+function DocTodoLine({ text }: { text: string }) {
+  return (
+    <div className="flex min-h-11 items-start gap-2.5 py-1.5 sm:min-h-0">
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={false}
+        aria-label={`Mark "${text}" done`}
+        onClick={() => window.dispatchEvent(new CustomEvent(DOC_TODO_EVENT, { detail: { text } }))}
+        className="mt-[3px] inline-flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-[4px] border border-muted-foreground/50 text-transparent transition-colors hover:border-foreground hover:text-muted-foreground/60 max-sm:h-5 max-sm:w-5"
+      >
+        <Check className="h-2.5 w-2.5 [stroke-width:2.4]" />
+      </button>
+      <span className="min-w-0 flex-1 text-body-sm leading-snug text-foreground">
+        <MaskedText text={text} />
+      </span>
+    </div>
   );
 }
 
@@ -1084,28 +1183,6 @@ function SavedLinks({ notepadId }: { notepadId: string | null }) {
 }
 
 /** Looks like a search box; opens Ask Flow, scoped to the client being viewed. */
-function AskBar({ clientName, onAsk }: { clientName: string | null; onAsk: () => void }) {
-  const { bindings } = useShortcutBindings();
-  const mac = useMemo(() => isMac(), []);
-  return (
-    <button
-      type="button"
-      onClick={onAsk}
-      className="-mt-4 flex h-11 w-full items-center gap-2.5 rounded-lg border border-border/70 bg-transparent px-3 text-left text-body-sm text-muted-foreground transition-colors hover:border-border-strong hover:bg-elevated/40 hover:text-foreground sm:h-9"
-    >
-      <Search className="h-4 w-4 shrink-0 text-ai-muted" />
-      <span className="min-w-0 flex-1 truncate">
-        {clientName ? `Ask Flow about ${clientName}…` : "Ask Flow about your notes…"}
-      </span>
-      {bindings["ask"] && (
-        <span className="hidden sm:inline-flex">
-          <Keys binding={bindings["ask"]} mac={mac} />
-        </span>
-      )}
-    </button>
-  );
-}
-
 function shortWhen(iso: string) {
   const date = new Date(iso);
   const today = new Date();

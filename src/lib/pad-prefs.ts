@@ -6,14 +6,13 @@ import { useCallback, useSyncExternalStore } from "react";
  */
 export const PAD_PANELS = [
   { id: "now", label: "Now" },
+  { id: "todo", label: "To do" },
   { id: "noticed", label: "Flow noticed" },
-  { id: "week", label: "This week" },
   { id: "reminders", label: "Reminders" },
-  { id: "loops", label: "Open loops" },
   { id: "pinned", label: "Pinned" },
   { id: "questions", label: "Questions" },
   { id: "ideas", label: "Ideas & someday" },
-  { id: "reference", label: "Reference" },
+  { id: "reference", label: "Remember" },
   { id: "links", label: "Saved links" },
   { id: "about", label: "About you" },
 ] as const;
@@ -21,9 +20,13 @@ export type PadPanel = (typeof PAD_PANELS)[number]["id"];
 
 type Prefs = { collapsed: PadPanel[]; hidden: PadPanel[] };
 
-const KEY = "flow:pad-layout";
-// Quiet by default: what Flow noticed and the long-lived sections start folded.
-const DEFAULTS: Prefs = { collapsed: ["noticed", "reference", "about"], hidden: [] };
+// v2: panels were merged into "todo"; old saved layouts no longer match.
+const KEY = "flow:pad-layout-v2";
+// Lean by default: to-dos, nudges and facts. The rest can be turned back on.
+const DEFAULTS: Prefs = {
+  collapsed: ["about"],
+  hidden: ["now", "questions", "ideas", "links"],
+};
 
 const listeners = new Set<() => void>();
 let cache: Prefs | null = null;
